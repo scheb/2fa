@@ -102,5 +102,6 @@ on my open source projects.
 
 If you want to let me know you're finding it useful, please consider giving it a star ⭐ on GitHub.
 
-If you love my work and want to say thank you, you can help me out for a beer 🍻️
+If you love my work and want to say thank you, you can support me via
+[GitHub Sponsors](https://github.com/sponsors/scheb) 💖 or help me out for a beer 🍻️
 [via PayPal](https://paypal.me/ChristianScheb).
