@@ -40,8 +40,9 @@ a site that makes the victim's browser send requests. Untrusted:
 - Every request made while the session holds a `TwoFactorToken`: its path, method and headers, whatever its
   `access_control` rule says. `TwoFactorAccessListener` decides which of them reach the application.
 - The request to `check_path`: the code (`_auth_code`), the trusted device flag (`_trusted`) and the CSRF token
-  (`_csrf_token`, or the header named by `csrf_header`), read by `RequestDataReader` from the form fields or, for a
-  JSON content type, from the JSON body through the property accessor (`JsonRequestUtils`).
+  (`_csrf_token`, or the header named by `csrf_header`). `RequestDataReader` reads them from the query string, then
+  from the form fields (`ParameterBagUtils`), or, for a JSON content type, from the JSON body (`JsonRequestUtils`). A
+  parameter name with brackets is resolved by the property accessor.
 - The `preferProvider` query parameter of `auth_form_path`, which reorders the providers of the token.
 - The trusted device cookie (`trusted_device` by default): a list of JWTs separated by `;`, parsed by
   `TrustedDeviceTokenStorage` and verified by `JwtTokenEncoder`.
@@ -68,27 +69,27 @@ What is trusted:
   is `PUBLIC_ACCESS` or `IS_AUTHENTICATED_2FA_IN_PROGRESS`, the logout path, `auth_form_path` and `check_path`. A path
   that no rule matches is denied too, on lazy firewalls as well. The token carries no role, and the trust resolver
   never reports it as fully authenticated or recently authenticated.
-- The original token comes back only on `check_path` of the firewall that issued the `TwoFactorToken`, after a valid
-  code for the current provider of that token, or for every provider with `multi_factor`. The provider must have
-  been prepared for that token, and the code is checked against the user of the token.
+- The original token comes back only on `check_path`, after a valid code for the current provider of the
+  `TwoFactorToken` (or a backup code, which stands for it), or for every provider in turn with `multi_factor`. The
+  provider must have been prepared for that token, and the code is checked against the user of the token.
 - A code is accepted for its own user only. A TOTP code is valid within the configured `leeway`, an email code is
-  compared in constant time with the stored one, a backup code stops working once it is used. With
-  `code_reuse_cache`, a code is not accepted twice within the cache duration, and a wrong code is never recorded as
-  used.
+  compared in constant time with the stored one, and an accepted backup code is passed to `invalidateBackupCode()`
+  and the user persisted. With `code_reuse_cache`, a code checked by a provider is not accepted twice within the
+  cache duration, and a wrong code is never recorded as used.
 - The login throttling of the firewall applies to the attempts on `check_path`.
-- No remember-me cookie is issued before the second factor is complete. It is issued afterwards only if the user
-  asked for it at the first factor.
+- No remember-me cookie is issued before the second factor is complete. It is issued afterwards only if the
+  remember-me badge of the first factor was enabled (the user asked for it, or `always_remember_me` is on).
 - A trusted device cookie skips two-factor authentication only with a JWT signed with the configured key by HMAC
   SHA-256, which the token cannot change, not expired, for the same user identifier and the same firewall, and with
   the current trusted token version of the user. A token is added only after a successful second factor, when the
-  user asked for it (or `remember_me_sets_trusted` is on) and `canSetTrustedDevice()` allows it. The cookie is
-  `HttpOnly`.
+  user asked for it (or `remember_me_sets_trusted` is on) and `canSetTrustedDevice()` allows it, or, with
+  `extend_lifetime`, in place of a valid token at the next login. The cookie is `HttpOnly`.
 - The IP whitelist skips two-factor authentication only for a client IP that matches it, as computed with the
   trusted proxies of the application.
 - After the second factor, the redirect goes to the target path saved in the session or to `default_target_path`,
   never to a URL read from the request to `check_path`.
-- Firewalls are isolated: a `TwoFactorToken`, a prepared provider or a trusted device token of one firewall is never
-  accepted by another.
+- A trusted device token of one firewall is never accepted by another, and a firewall never sees the
+  `TwoFactorToken` of a firewall that does not share its security context.
 - In a worker runtime (FrankenPHP, RoadRunner, Swoole), no state of a request (a token, a pending preparation, the
   list of trusted device tokens, a cookie to update) leaks into the next one: the services that hold state implement
   `ResetInterface` and are tagged `kernel.reset`, per firewall too.
@@ -172,7 +173,8 @@ For calibration:
 - GHSA-9phw-7h96-q3rv, the remember-me cookie issued before the second factor let a client skip it: high.
 - GHSA-h6mp-mc7g-mg49, trusted device JWTs accepted without a verified signature, so a client could forge one: high.
 - #317, every code submitted to `check_path`, wrong ones included, was recorded in the code reuse cache, so an
-  attacker with the first factor could block the victim's next code. It was fixed as a public bug: low.
+  attacker with the first factor could have a code of the victim rejected as reused when it was one of their
+  guesses. It was fixed as a public bug: low.
 
 ## Anything to leave alone
 
