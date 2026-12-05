@@ -1,6 +1,7 @@
 * text=auto
 
 /.github export-ignore
+/.oss-scanner export-ignore
 /app export-ignore
 /bin export-ignore
 /doc export-ignore
