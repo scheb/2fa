@@ -162,3 +162,20 @@ jobs:
                     files: coverage/clover.xml
                     flags: unittests
                     fail_ci_if_error: true
+
+    oss-scanner-build:
+        name: 'OSS Scanner Image'
+        runs-on: 'ubuntu-latest'
+        # We want to run on external PRs, but not on our own internal PRs as they'll be run by the push to the branch.
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+
+        steps:
+            -   name: 'Checkout code'
+                uses: actions/checkout@v5
+
+            -   name: 'Build OSS Scanner Docker image'
+                uses: docker/build-push-action@v5
+                with:
+                    context: .
+                    file: .oss-scanner/Dockerfile
+                    push: false
