@@ -129,8 +129,9 @@ they ship.
 
 ## How to exercise it
 
-The image has PHP 8.6 with the dependencies of the root `composer.json` in `vendor/` and those of the demo application
-in `app/vendor/`, both resolved to Symfony 8. Run the unit tests at the root and the integration tests in `app/`:
+The image has the latest supported PHP version with the dependencies of the root `composer.json` in `vendor/` and those
+of the demo application in `app/vendor/`, both resolved to the latest supported Symfony version. Run the unit tests at
+the root and the integration tests in `app/`:
 
     vendor/bin/phpunit
     vendor/bin/phpunit --filter TwoFactorAuthenticatorTest
@@ -146,7 +147,9 @@ in `app/vendor/`, both resolved to Symfony 8. Run the unit tests at the root and
   the password `test` and the backup codes `111` and `222`. A reproducer that needs the firewall, the session and the
   cookies goes there.
 - The integration tests restore `app/data/data.db` with `git checkout` after each test, so they need the Git metadata
-  of the checkout.
+  of the checkout. `app/config/reference.php` is marked `--skip-worktree` and `app/config/schema.json` is listed in
+  `.git/info/exclude` so container compilation does not dirty `git status`; avoid `git reset --hard` or
+  `git update-index --no-skip-worktree` when preparing patches.
 
 ## How we rate severity
 

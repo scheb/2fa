@@ -1,0 +1,8 @@
+vendor/
+composer.lock
+.php-cs-fixer.cache
+.phpunit.result.cache
+coverage/
+/app/var/
+/app/vendor/
+/app/symfony.lock

@@ -1,7 +1,7 @@
 # Build for the OSS Scanner (https://github.com/anthropics/oss-scanner), with the repository root as context.
-# It mirrors the PHP 8.6 and Symfony 8 jobs of .github/workflows/ci.yaml: Psalm removed from the dependencies, as the
+# It mirrors the highest PHP and Symfony jobs of .github/workflows/ci.yaml: Psalm removed from the dependencies, as the
 # setup-build action does, then `composer update` at the root for the unit tests and in app/ for the integration tests.
-# The PHP extensions are those of app/Dockerfile, plus mbstring, which PHPUnit requires and the PHP 8.6 image lacks.
+# The PHP extensions are those of app/Dockerfile, plus mbstring, which PHPUnit requires and the CLI image lacks.
 # Assertions are off, as in the production php.ini that setup-php gives the CI jobs.
 # The checkout stays clean: composer.json is restored after the update, and Git ignores the config reference that the
 # demo application rewrites each time its container is compiled (config/reference.php and config/schema.json).
@@ -29,8 +29,9 @@ RUN composer remove --dev vimeo/psalm --no-install \
     && composer update --no-progress \
     && git checkout -- composer.json \
     && composer update --no-progress --working-dir=app \
+    && composer clear-cache \
     && git update-index --skip-worktree app/config/reference.php \
     && echo /app/config/schema.json >> .git/info/exclude
 
-RUN vendor/bin/phpunit || echo "WARNING: PHPUnit reported failures in the unit tests"; \
-    app/vendor/bin/phpunit -c app || echo "WARNING: PHPUnit reported failures in the integration tests"
+RUN vendor/bin/phpunit \
+    && app/vendor/bin/phpunit -c app
