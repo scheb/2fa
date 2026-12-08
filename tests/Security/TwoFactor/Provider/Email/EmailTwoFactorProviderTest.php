@@ -26,7 +26,6 @@ class EmailTwoFactorProviderTest extends TestCase
 
     private const VALID_AUTH_CODE = 'validCode';
     private const INVALID_AUTH_CODE = 'invalidCode';
-    private const VALID_AUTH_CODE_WITH_SPACES = ' valid Code ';
 
     private MockObject|CodeGeneratorInterface $generator;
     private MockObject|PersisterInterface $persister;
@@ -41,7 +40,7 @@ class EmailTwoFactorProviderTest extends TestCase
         $this->provider = new EmailTwoFactorProvider($this->generator, $formRenderer, $this->eventDispatcher, $this->persister);
     }
 
-    private function createUser(bool $emailAuthEnabled = true): MockObject|UserWithTwoFactorInterface
+    private function createUser(bool $emailAuthEnabled = true, string|null $emailAuthCode = self::VALID_AUTH_CODE): MockObject|UserWithTwoFactorInterface
     {
         $user = $this->createMock(UserWithTwoFactorInterface::class);
         $user
@@ -155,11 +154,21 @@ class EmailTwoFactorProviderTest extends TestCase
         $this->assertTrue($returnValue);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWhitespaceCodes(): iterable
+    {
+        yield 'spaces' => [' valid Code '];
+        yield 'tabs and newlines' => ["\tvalid\nCode\r "];
+    }
+
     #[Test]
-    public function validateAuthenticationCode_validCodeWithSpaces_returnTrue(): void
+    #[DataProvider('provideWhitespaceCodes')]
+    public function validateAuthenticationCode_validCodeWithWhitespace_returnTrue(string $code): void
     {
         $user = $this->createUser();
-        $returnValue = $this->provider->validateAuthenticationCode($user, self::VALID_AUTH_CODE_WITH_SPACES);
+        $returnValue = $this->provider->validateAuthenticationCode($user, $code);
         $this->assertTrue($returnValue);
     }
 

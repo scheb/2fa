@@ -11,6 +11,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeReusedEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use function preg_replace;
 use function sha1;
 
 /**
@@ -77,8 +78,12 @@ class CheckTwoFactorCodeReuseListener implements EventSubscriberInterface
 
     private function getCacheKey(TwoFactorCodeEvent $event): string
     {
+        // Strip any whitespace from the code so formatting differences (e.g. spaces added by users)
+        // map to the same cache key.
+        $code = preg_replace('/\s+/', '', $event->getCode()) ?? $event->getCode();
+
         return 'scheb_two_factor_code_reuse.'
-            .sha1($event->getUser()->getUserIdentifier().'.'.$event->getCode());
+            .sha1($event->getUser()->getUserIdentifier().'.'.$code);
     }
 
     /**

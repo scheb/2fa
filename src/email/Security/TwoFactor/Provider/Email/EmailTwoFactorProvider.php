@@ -14,7 +14,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorFormRendererInter
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use function hash_equals;
-use function str_replace;
+use function preg_replace;
 
 /**
  * @final
@@ -64,8 +64,8 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface
         $event = new TwoFactorCodeEvent($user, $authenticationCode);
         $this->eventDispatcher->dispatch($event, EmailCodeEvents::CHECK);
 
-        // Strip any user added spaces
-        $authenticationCode = str_replace(' ', '', $authenticationCode);
+        // Strip any user added whitespace
+        $authenticationCode = preg_replace('/\s+/', '', $authenticationCode) ?? $authenticationCode;
         $isValid = hash_equals($currentAuthCode, $authenticationCode);
         $this->eventDispatcher->dispatch($event, $isValid ? EmailCodeEvents::VALID : EmailCodeEvents::INVALID);
 

@@ -9,8 +9,8 @@ use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TotpCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use function preg_replace;
 use function random_bytes;
-use function str_replace;
 use function strlen;
 
 /**
@@ -31,8 +31,8 @@ class TotpAuthenticator implements TotpAuthenticatorInterface
         $event = new TwoFactorCodeEvent($user, $code);
         $this->eventDispatcher->dispatch($event, TotpCodeEvents::CHECK);
 
-        // Strip any user added spaces
-        $code = str_replace(' ', '', $code);
+        // Strip any user added whitespace
+        $code = preg_replace('/\s+/', '', $code) ?? $code;
         if (0 === strlen($code)) {
             return false;
         }

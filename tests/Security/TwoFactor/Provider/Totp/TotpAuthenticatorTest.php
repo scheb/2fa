@@ -104,8 +104,18 @@ class TotpAuthenticatorTest extends TestCase
         ];
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWhitespaceCodes(): iterable
+    {
+        yield 'spaces' => [' 123 456 '];
+        yield 'tabs and newlines' => ["\t123\n456\r "];
+    }
+
     #[Test]
-    public function checkCode_codeWithSpaces_stripSpacesBeforeCheck(): void
+    #[DataProvider('provideWhitespaceCodes')]
+    public function checkCode_codeWithWhitespace_stripWhitespaceBeforeCheck(string $code): void
     {
         $this->totp
             ->expects($this->once())
@@ -113,7 +123,7 @@ class TotpAuthenticatorTest extends TestCase
             ->with('123456', null, 123)
             ->willReturn(true);
 
-        $this->authenticator->checkCode($this->user, ' 123 456 ');
+        $this->authenticator->checkCode($this->user, $code);
     }
 
     #[Test]
