@@ -18,6 +18,33 @@ class TwoFactorProvidersTest extends TestCase
         $this->assertUserIsFullyAuthenticated();
     }
 
+    public function testProviderEmailCodeCannotBeUsedTwice(): void
+    {
+        $this->setIndividual2faProvidersEnabled(true, false, false);
+
+        // A first session, which stays in the 2fa process
+        $pendingSessionPage = $this->performLogin();
+        $this->assert2faIsRequired($pendingSessionPage);
+        $pendingSessionCookies = $this->client->getCookieJar()->all();
+
+        // A second session, which completes 2fa with the code it was sent
+        $this->client->getCookieJar()->clear();
+        $pageAfterLogin = $this->performLogin();
+        $code = $this->getEmailCode();
+        $this->submit2faCode($pageAfterLogin, $code);
+        $this->assertUserIsFullyAuthenticated();
+
+        // The code was used, it must not complete the first session
+        $this->client->getCookieJar()->clear();
+        foreach ($pendingSessionCookies as $cookie) {
+            $this->client->getCookieJar()->set($cookie);
+        }
+
+        $page = $this->submit2faCode($this->navigateTo2faForm(), $code);
+        $this->assert2faIsRequired($page);
+        $this->assertInvalidCodeErrorMessage($page);
+    }
+
     public function testProviderGoogleAuthenticator(): void
     {
         $this->setIndividual2faProvidersEnabled(false, true, false);
