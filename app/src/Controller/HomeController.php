@@ -21,4 +21,16 @@ class HomeController extends AbstractController
     {
         return new Response('This page is accessible for any user any time');
     }
+
+    #[Route('/authenticated', name: 'authenticated')]
+    public function authenticated(): Response
+    {
+        return new Response('This page is accessible for authenticated users only');
+    }
+
+    #[Route('/authenticatedExpression', name: 'authenticated_expression')]
+    public function authenticatedExpression(): Response
+    {
+        return new Response('This page is accessible for authenticated users only via expression');
+    }
 }

@@ -13,6 +13,7 @@
         "spomky-labs/otphp": "^11.0",
         "symfony/dotenv": "^6.4 || ^7.0",
         "symfony/form": "^6.4 || ^7.0",
+        "symfony/expression-language": "^6.4 || ^7.0",
         "symfony/mailer": "^6.4 || ^7.0",
         "symfony/monolog-bundle": "^3.1",
         "symfony/rate-limiter": "^6.4 || ^7.0",

@@ -219,6 +219,16 @@ abstract class TestCase extends WebTestCase
         return $this->client->request('GET', '/2fa/inProgress');
     }
 
+    protected function navigateToPathWithAuthenticatedAccessControl(): Crawler
+    {
+        return $this->client->request('GET', '/authenticated');
+    }
+
+    protected function navigateToPathWithAuthenticatedExpressionAccessControl(): Crawler
+    {
+        return $this->client->request('GET', '/authenticatedExpression');
+    }
+
     protected function navigateTo2faForm(): Crawler
     {
         return $this->client->request('GET', '/2fa');
@@ -284,6 +294,26 @@ abstract class TestCase extends WebTestCase
             'This page is accessible for any user any time',
             $page->html(),
             'The page shown must be the "always accessible" page'
+        );
+    }
+
+    protected function assertIsAuthenticatedPage(Crawler $page): void
+    {
+        $this->assertResponseStatusCode(200);
+        $this->assertStringContainsString(
+            'This page is accessible for authenticated users only',
+            $page->html(),
+            'The page shown must be the "authenticated" page'
+        );
+    }
+
+    protected function assertIsAuthenticatedExpressionPage(Crawler $page): void
+    {
+        $this->assertResponseStatusCode(200);
+        $this->assertStringContainsString(
+            'This page is accessible for authenticated users only via expression',
+            $page->html(),
+            'The page shown must be the "authenticated expression" page'
         );
     }
 

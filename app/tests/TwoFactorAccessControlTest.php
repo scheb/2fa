@@ -65,4 +65,48 @@ class TwoFactorAccessControlTest extends TestCase
         $this->navigateToRouteWith2faInProgressAccessControl();
         $this->assertResponseIs403Forbidden();
     }
+
+    public function test2faProtectsPathWithAccessControlAuthenticated(): void
+    {
+        $this->setAll2faProvidersEnabled(true);
+
+        $pageAfterLogin = $this->performLogin();
+        $this->assert2faIsRequired($pageAfterLogin);
+
+        $page = $this->navigateToPathWithAuthenticatedAccessControl();
+        $this->assert2faIsRequired($page);
+    }
+
+    public function testAllowFullyAuthenticatedUserAccessToPageWithAccessControlAuthenticated(): void
+    {
+        $this->setAll2faProvidersEnabled(true);
+
+        $pageAfterLogin = $this->performLogin();
+        $this->perform2fa($pageAfterLogin);
+
+        $page = $this->navigateToPathWithAuthenticatedAccessControl();
+        $this->assertIsAuthenticatedPage($page);
+    }
+
+    public function test2faProtectsPathWithAccessControlAuthenticatedExpression(): void
+    {
+        $this->setAll2faProvidersEnabled(true);
+
+        $pageAfterLogin = $this->performLogin();
+        $this->assert2faIsRequired($pageAfterLogin);
+
+        $page = $this->navigateToPathWithAuthenticatedExpressionAccessControl();
+        $this->assert2faIsRequired($page);
+    }
+
+    public function testAllowFullyAuthenticatedUserAccessToPageWithAccessControlAuthenticatedExpression(): void
+    {
+        $this->setAll2faProvidersEnabled(true);
+
+        $pageAfterLogin = $this->performLogin();
+        $this->perform2fa($pageAfterLogin);
+
+        $page = $this->navigateToPathWithAuthenticatedExpressionAccessControl();
+        $this->assertIsAuthenticatedExpressionPage($page);
+    }
 }
