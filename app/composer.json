@@ -13,6 +13,7 @@
         "symfony/console": "^7.4 || ^8.0",
         "symfony/doctrine-bridge": "^7.4 || ^8.0",
         "symfony/dotenv": "^7.4 || ^8.0",
+        "symfony/expression-language": "^7.4 || ^8.0",
         "symfony/form": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",

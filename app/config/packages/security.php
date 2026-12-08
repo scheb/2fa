@@ -63,6 +63,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ['path' => '^/style.css', 'role' => 'PUBLIC_ACCESS'],
             ['path' => '^/login', 'role' => 'PUBLIC_ACCESS'],
             ['path' => '^/2fa', 'role' => 'IS_AUTHENTICATED_2FA_IN_PROGRESS'],
+            ['path' => '^/authenticated$', 'role' => 'IS_AUTHENTICATED'],
+            ['path' => '^/authenticatedExpression$', 'allow_if' => 'is_authenticated()'],
             ['path' => '^/members', 'role' => ['ROLE_USER', 'ROLE_ADMIN']],
         ],
     ]);

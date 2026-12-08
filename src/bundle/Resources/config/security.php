@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Scheb\TwoFactorBundle\Security\Authentication\AuthenticationTrustResolver;
 use Scheb\TwoFactorBundle\Security\Authorization\TwoFactorAccessDecider;
+use Scheb\TwoFactorBundle\Security\Authorization\Voter\TwoFactorAwareAuthenticatedVoter;
 use Scheb\TwoFactorBundle\Security\Authorization\Voter\TwoFactorInProgressVoter;
 use Scheb\TwoFactorBundle\Security\Http\Authentication\DefaultAuthenticationFailureHandler;
 use Scheb\TwoFactorBundle\Security\Http\Authentication\DefaultAuthenticationRequiredHandler;
@@ -44,6 +45,10 @@ return static function (ContainerConfigurator $container): void {
         ->set('scheb_two_factor.security.authentication.trust_resolver', AuthenticationTrustResolver::class)
             ->decorate('security.authentication.trust_resolver')
             ->args([service('scheb_two_factor.security.authentication.trust_resolver.inner')])
+
+        ->set('scheb_two_factor.security.access.two_factor_aware_authenticated_voter', TwoFactorAwareAuthenticatedVoter::class)
+            ->decorate('security.access.authenticated_voter')
+            ->args([service('scheb_two_factor.security.access.two_factor_aware_authenticated_voter.inner')])
 
         ->set('scheb_two_factor.security.access.authenticated_voter', TwoFactorInProgressVoter::class)
             ->tag('security.voter', ['priority' => 249])
