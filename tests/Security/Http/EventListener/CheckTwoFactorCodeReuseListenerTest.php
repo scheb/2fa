@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Tests\Security\Http\EventListener;
 
 use DateInterval;
 use DateTimeInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Cache\CacheItemInterface;
@@ -101,30 +102,14 @@ class CheckTwoFactorCodeReuseListenerTest extends TestCase
         $listener->checkForCodeReuse(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
     }
 
-    #[Test]
-    public function checkForCodeReuse_validCacheProviderWithCacheHit_eventIsDispatched(): void
+    private function createCacheItem(): CacheItemInterface
     {
-        $cacheProvider = $this->createMock(CacheItemPoolInterface::class);
-        $this->stubCacheItemIsHit($cacheProvider, true);
-
-        $this->eventDispatcher->expects($this->once())
-            ->method('dispatch')
-            ->with(new TwoFactorCodeReusedEvent($this->user, self::MFA_CODE));
-
-        $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, $cacheProvider, 60, null);
-
-        $listener->checkForCodeReuse(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
-    }
-
-    #[Test]
-    public function rememberCode_validCacheProvider_cacheItemIsSaved(): void
-    {
-        $cacheItem = new class implements CacheItemInterface {
+        return new class implements CacheItemInterface {
             private mixed $value;
 
-            public DateTimeInterface|null $expiresAt;
+            public DateTimeInterface|null $expiresAt = null;
 
-            public DateInterval|int|float|null $expiresAfter;
+            public DateInterval|int|float|null $expiresAfter = null;
 
             public function getKey(): string
             {
@@ -162,6 +147,52 @@ class CheckTwoFactorCodeReuseListenerTest extends TestCase
                 return $this;
             }
         };
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWhitespaceCodes(): iterable
+    {
+        yield 'spaces' => [' 123 456 '];
+        yield 'tabs and newlines' => ["\t123\n456\r "];
+    }
+
+    #[Test]
+    public function checkForCodeReuse_validCacheProviderWithCacheHit_eventIsDispatched(): void
+    {
+        $cacheProvider = $this->createMock(CacheItemPoolInterface::class);
+        $this->stubCacheItemIsHit($cacheProvider, true);
+
+        $this->eventDispatcher->expects($this->once())
+            ->method('dispatch')
+            ->with(new TwoFactorCodeReusedEvent($this->user, self::MFA_CODE));
+
+        $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, $cacheProvider, 60, null);
+
+        $listener->checkForCodeReuse(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
+    }
+
+    #[Test]
+    #[DataProvider('provideWhitespaceCodes')]
+    public function checkForCodeReuse_cacheHitForCodeWithWhitespace_eventIsDispatched(string $codeWithWhitespace): void
+    {
+        $cacheProvider = $this->createMock(CacheItemPoolInterface::class);
+        $this->stubCacheItemIsHit($cacheProvider, true);
+
+        $this->eventDispatcher->expects($this->once())
+            ->method('dispatch')
+            ->with(new TwoFactorCodeReusedEvent($this->user, $codeWithWhitespace));
+
+        $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, $cacheProvider, 60, null);
+
+        $listener->checkForCodeReuse(new TwoFactorCodeEvent($this->user, $codeWithWhitespace));
+    }
+
+    #[Test]
+    public function rememberCode_validCacheProvider_cacheItemIsSaved(): void
+    {
+        $cacheItem = $this->createCacheItem();
 
         $cacheProvider = $this->createMock(CacheItemPoolInterface::class);
         $cacheProvider->expects($this->once())
@@ -179,6 +210,31 @@ class CheckTwoFactorCodeReuseListenerTest extends TestCase
         $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, $cacheProvider, 20, $this->logger);
 
         $listener->rememberCode(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
+
+        $this->assertSame(20, $cacheItem->expiresAfter);
+        $this->assertSame(true, $cacheItem->get());
+    }
+
+    #[Test]
+    #[DataProvider('provideWhitespaceCodes')]
+    public function rememberCode_codeWithWhitespace_cacheItemIsSavedUnderNormalizedKey(string $codeWithWhitespace): void
+    {
+        $cacheItem = $this->createCacheItem();
+
+        $cacheProvider = $this->createMock(CacheItemPoolInterface::class);
+        $cacheProvider->expects($this->once())
+            ->method('save')
+            ->with($cacheItem)
+            ->willReturn(true);
+
+        $cacheProvider->expects($this->once())
+            ->method('getItem')
+            ->with(self::CACHE_KEY)
+            ->willReturn($cacheItem);
+
+        $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, $cacheProvider, 20, $this->logger);
+
+        $listener->rememberCode(new TwoFactorCodeEvent($this->user, $codeWithWhitespace));
 
         $this->assertSame(20, $cacheItem->expiresAfter);
         $this->assertSame(true, $cacheItem->get());

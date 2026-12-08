@@ -9,8 +9,8 @@ use Scheb\TwoFactorBundle\Model\Google\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\GoogleAuthenticatorCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use function preg_replace;
 use function random_bytes;
-use function str_replace;
 use function strlen;
 
 /**
@@ -31,8 +31,8 @@ class GoogleAuthenticator implements GoogleAuthenticatorInterface
         $event = new TwoFactorCodeEvent($user, $code);
         $this->eventDispatcher->dispatch($event, GoogleAuthenticatorCodeEvents::CHECK);
 
-        // Strip any user added spaces
-        $code = str_replace(' ', '', $code);
+        // Strip any user added whitespace
+        $code = preg_replace('/\s+/', '', $code) ?? $code;
         if (0 === strlen($code)) {
             return false;
         }
