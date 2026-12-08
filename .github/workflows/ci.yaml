@@ -134,6 +134,8 @@ jobs:
         runs-on: 'ubuntu-latest'
         # Do not run on PRs, because Codecov upload for PRs is failing
         if: ${{ github.event_name != 'pull_request' }}
+        env:
+            CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
         strategy:
             fail-fast: false
@@ -156,6 +158,7 @@ jobs:
                 run: vendor/bin/phpunit --coverage-clover coverage/clover.xml
 
             -   name: 'Send Coverage to Codecov'
+                if: ${{ env.CODECOV_TOKEN != '' }}
                 uses: codecov/codecov-action@v7
                 with:
                     token: ${{ secrets.CODECOV_TOKEN }}
