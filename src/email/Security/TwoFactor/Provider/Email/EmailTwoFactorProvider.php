@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Email;
 
 use Scheb\TwoFactorBundle\Model\Email\TwoFactorInterface;
+use Scheb\TwoFactorBundle\Model\PersisterInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\AuthenticationContextInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\EmailCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
@@ -25,6 +26,7 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface, Authenticati
         private readonly CodeGeneratorInterface $codeGenerator,
         private readonly TwoFactorFormRendererInterface $formRenderer,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly PersisterInterface|null $persister = null,
     ) {
     }
 
@@ -59,8 +61,9 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface, Authenticati
             return false;
         }
 
+        // An empty code is the marker for "the code was used", it must never be accepted
         $currentAuthCode = $user->getEmailAuthCode();
-        if (null === $currentAuthCode) {
+        if (null === $currentAuthCode || '' === $currentAuthCode) {
             return false;
         }
 
@@ -72,7 +75,21 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface, Authenticati
         $isValid = hash_equals($currentAuthCode, $authenticationCode);
         $this->eventDispatcher->dispatch($event, $isValid ? EmailCodeEvents::VALID : EmailCodeEvents::INVALID);
 
+        if ($isValid) {
+            $this->invalidateCode($user);
+        }
+
         return $isValid;
+    }
+
+    /**
+     * The code is a one-time password, it must not be accepted a second time. Otherwise it would stay valid until
+     * the next code is generated, which lets anyone holding a pending two-factor authentication reuse it.
+     */
+    private function invalidateCode(TwoFactorInterface $user): void
+    {
+        $user->setEmailAuthCode('');
+        $this->persister?->persist($user);
     }
 
     public function getFormRenderer(): TwoFactorFormRendererInterface

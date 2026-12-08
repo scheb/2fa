@@ -40,6 +40,7 @@ return static function (ContainerConfigurator $container): void {
                 service('scheb_two_factor.security.email.code_generator'),
                 service('scheb_two_factor.security.email.form_renderer'),
                 service('event_dispatcher'),
+                service('scheb_two_factor.persister'),
             ])
 
         ->alias(CodeGeneratorInterface::class, 'scheb_two_factor.security.email.code_generator')

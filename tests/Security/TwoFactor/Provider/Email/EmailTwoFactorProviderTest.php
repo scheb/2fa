@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\Security\TwoFactor\Provider\Email;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Scheb\TwoFactorBundle\Model\PersisterInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\AuthenticationContextInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\EmailCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
@@ -27,6 +29,7 @@ class EmailTwoFactorProviderTest extends TestCase
     private const string VALID_AUTH_CODE_WITH_SPACES = ' valid Code ';
 
     private MockObject&CodeGeneratorInterface $generator;
+    private MockObject&PersisterInterface $persister;
     private EmailTwoFactorProvider $provider;
 
     protected function setUp(): void
@@ -34,10 +37,11 @@ class EmailTwoFactorProviderTest extends TestCase
         $this->generator = $this->createMock(CodeGeneratorInterface::class);
         $formRenderer = $this->createMock(TwoFactorFormRendererInterface::class);
         $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
-        $this->provider = new EmailTwoFactorProvider($this->generator, $formRenderer, $this->eventDispatcher);
+        $this->persister = $this->createMock(PersisterInterface::class);
+        $this->provider = new EmailTwoFactorProvider($this->generator, $formRenderer, $this->eventDispatcher, $this->persister);
     }
 
-    private function createUser(bool $emailAuthEnabled = true): MockObject&UserWithTwoFactorInterface
+    private function createUser(bool $emailAuthEnabled = true, string|null $emailAuthCode = self::VALID_AUTH_CODE): MockObject&UserWithTwoFactorInterface
     {
         $user = $this->createMock(UserWithTwoFactorInterface::class);
         $user
@@ -47,7 +51,7 @@ class EmailTwoFactorProviderTest extends TestCase
         $user
             ->expects($this->any())
             ->method('getEmailAuthCode')
-            ->willReturn(self::VALID_AUTH_CODE);
+            ->willReturn($emailAuthCode);
 
         return $user;
     }
@@ -193,6 +197,57 @@ class EmailTwoFactorProviderTest extends TestCase
         ]);
 
         $this->provider->validateAuthenticationCode($user, self::INVALID_AUTH_CODE);
+    }
+
+    #[Test]
+    public function validateAuthenticationCode_validCodeGiven_invalidateCode(): void
+    {
+        $user = $this->createUser();
+        $user
+            ->expects($this->once())
+            ->method('setEmailAuthCode')
+            ->with('');
+        $this->persister
+            ->expects($this->once())
+            ->method('persist')
+            ->with($user);
+
+        $this->provider->validateAuthenticationCode($user, self::VALID_AUTH_CODE);
+    }
+
+    #[Test]
+    public function validateAuthenticationCode_invalidCodeGiven_keepCode(): void
+    {
+        $user = $this->createUser();
+        $user
+            ->expects($this->never())
+            ->method('setEmailAuthCode');
+        $this->persister
+            ->expects($this->never())
+            ->method('persist');
+
+        $this->provider->validateAuthenticationCode($user, self::INVALID_AUTH_CODE);
+    }
+
+    #[Test]
+    #[DataProvider('provideEmptyCodes')]
+    public function validateAuthenticationCode_noCodeStored_returnFalse(string|null $storedCode, string $givenCode): void
+    {
+        $user = $this->createUser(true, $storedCode);
+        $returnValue = $this->provider->validateAuthenticationCode($user, $givenCode);
+        $this->assertFalse($returnValue);
+    }
+
+    /**
+     * @return array<array<string|null>>
+     */
+    public static function provideEmptyCodes(): array
+    {
+        return [
+            [null, ''],
+            ['', ''],
+            ['', ' '],
+        ];
     }
 
     #[Test]

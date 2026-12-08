@@ -117,4 +117,26 @@ class SymfonyAuthCodeMailerTest extends TestCase
 
         $this->mailer->sendAuthCode($user);
     }
+
+    #[Test]
+    public function sendAuthCode_emptyAuthCode_doNotSendEmail(): void
+    {
+        // Stub the user object
+        $user = $this->createMock(TwoFactorInterface::class);
+        $user
+            ->expects($this->any())
+            ->method('getEmailAuthRecipient')
+            ->willReturn('recipient@example.com');
+        $user
+            ->expects($this->any())
+            ->method('getEmailAuthCode')
+            ->willReturn('');
+
+        // Expect no mail sent
+        $this->symfonyMailer
+            ->expects($this->never())
+            ->method('send');
+
+        $this->mailer->sendAuthCode($user);
+    }
 }

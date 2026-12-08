@@ -31,7 +31,7 @@ class SymfonyAuthCodeMailer implements AuthCodeMailerInterface
     public function sendAuthCode(TwoFactorInterface $user): void
     {
         $authCode = $user->getEmailAuthCode();
-        if (null === $authCode) {
+        if (null === $authCode || '' === $authCode) {
             return;
         }
 
