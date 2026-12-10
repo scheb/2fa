@@ -9,6 +9,7 @@ use Scheb\TwoFactorBundle\DependencyInjection\SchebTwoFactorExtension;
 use Scheb\TwoFactorBundle\Tests\TestCase;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -344,6 +345,36 @@ EOF;
         $this->extension->load([$config], $this->container);
 
         $this->assertHasAlias('scheb_two_factor.persister', 'acme_test.persister');
+    }
+
+    #[Test]
+    public function load_noCodeReuseCache_cacheIsOptional(): void
+    {
+        $config = $this->getEmptyConfig();
+        $this->extension->load([$config], $this->container);
+
+        $this->assertNotHasAlias('scheb_two_factor.code_reuse_cache');
+        $this->assertCodeReuseCacheInvalidBehavior(ContainerInterface::NULL_ON_INVALID_REFERENCE);
+    }
+
+    #[Test]
+    public function load_emptyCodeReuseCache_cacheIsOptional(): void
+    {
+        $config = ['code_reuse_cache' => ''];
+        $this->extension->load([$config], $this->container);
+
+        $this->assertNotHasAlias('scheb_two_factor.code_reuse_cache');
+        $this->assertCodeReuseCacheInvalidBehavior(ContainerInterface::NULL_ON_INVALID_REFERENCE);
+    }
+
+    #[Test]
+    public function load_codeReuseCacheConfigured_cacheIsRequired(): void
+    {
+        $config = ['code_reuse_cache' => 'acme_test.code_reuse_cache'];
+        $this->extension->load([$config], $this->container);
+
+        $this->assertHasAlias('scheb_two_factor.code_reuse_cache', 'acme_test.code_reuse_cache');
+        $this->assertCodeReuseCacheInvalidBehavior(ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE);
     }
 
     #[Test]
@@ -687,6 +718,16 @@ EOF;
     private function assertNotHasAlias(string $id): void
     {
         $this->assertFalse($this->container->hasAlias($id), 'Alias "'.$id.'" must not be defined.');
+    }
+
+    private function assertCodeReuseCacheInvalidBehavior(int $expectedInvalidBehavior): void
+    {
+        $cacheReference = $this->container
+            ->getDefinition('scheb_two_factor.security.listener.check_two_factor_code_reuse')
+            ->getArgument(1);
+        $this->assertInstanceOf(Reference::class, $cacheReference);
+        $this->assertEquals('scheb_two_factor.code_reuse_cache', (string) $cacheReference);
+        $this->assertSame($expectedInvalidBehavior, $cacheReference->getInvalidBehavior());
     }
 
     private function assertConditionRegistryContains(string $expectedConditionService): void
