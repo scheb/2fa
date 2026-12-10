@@ -33,6 +33,7 @@ use Symfony\Contracts\Service\ResetInterface;
 use function assert;
 use function class_exists;
 use function count;
+use function hash_hmac;
 use function spl_object_id;
 
 /**
@@ -54,6 +55,7 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
         private readonly AuthenticationRequiredHandlerInterface $authenticationRequiredHandler,
         private readonly EventDispatcherInterface $eventDispatcher,
         LoggerInterface|null $logger = null,
+        private readonly string $throttlingSecret = '',
     ) {
         $this->logger = $logger ?? new NullLogger();
     }
@@ -83,7 +85,7 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
 
         $credentials = new TwoFactorCodeCredentials($currentToken, $this->twoFactorFirewallConfig->getAuthCodeFromRequest($request));
         $userLoader = (static fn (): UserInterface => $currentToken->getUser());
-        $userBadge = new UserBadge($currentToken->getUserIdentifier(), $userLoader);
+        $userBadge = new UserBadge($this->getThrottlingIdentifier($currentToken), $userLoader);
         $passport = new Passport($userBadge, $credentials, []);
         if ($currentToken->hasAttribute(TwoFactorTokenInterface::ATTRIBUTE_NAME_USE_REMEMBER_ME)) {
             $rememberMeBadge = new RememberMeBadge();
@@ -103,6 +105,19 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
         }
 
         return $passport;
+    }
+
+    /**
+     * Login throttling counts the attempts by the identifier of the user badge and resets that count on every successful
+     * login, which the first factor is as well. The two-factor codes need a count which only a valid code resets. With
+     * multi-factor authentication there is one count per provider, since completing a provider is a successful login, too.
+     */
+    private function getThrottlingIdentifier(TwoFactorTokenInterface $token): string
+    {
+        $provider = $this->twoFactorFirewallConfig->isMultiFactor() ? (string) $token->getCurrentTwoFactorProvider() : '';
+
+        // Hashed with a secret, so no user can have it as their identifier and reset the count by logging in
+        return hash_hmac('sha256', $provider."\0".$token->getUserIdentifier(), $this->throttlingSecret);
     }
 
     private function shouldSetTrustedDevice(Request $request, Passport $passport): bool

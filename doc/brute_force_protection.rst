@@ -20,6 +20,12 @@ on the firewall settings, you'll automatically have brute force protection for l
                        max_attempts: 3
                        interval: '15 minutes'
 
+The attempts of the two-factor authentication step are counted separately from the login attempts, and per two-factor
+provider when ``multi_factor`` is enabled. A successful login with the first factor therefore doesn't reset the number of
+failed two-factor attempts, only a valid two-factor code does. For that purpose, the ``UserBadge`` of the two-factor
+passport doesn't carry the plain user identifier, but a hash of it. Listeners of your own on the two-factor check path
+should get the user from the passport (``$passport->getUser()``) or from the security token instead.
+
 Please see `Symfony Security Bundle documentation <https://symfony.com/doc/current/security.html#limiting-login-attempts>`_
 for details on this feature and its configuration.
 
