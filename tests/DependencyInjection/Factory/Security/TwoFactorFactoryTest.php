@@ -156,6 +156,11 @@ EOF;
             ->expects($this->once())
             ->method('createProviderPreparationListener')
             ->with($this->container, self::FIREWALL_NAME, $this->isArray());
+
+        $this->servicesFactory
+            ->expects($this->once())
+            ->method('createCsrfTokenManager')
+            ->with($this->container, self::FIREWALL_NAME, $this->isArray());
     }
 
     /**

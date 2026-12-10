@@ -110,6 +110,7 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
         $this->twoFactorServicesFactory->createAccessListener($container, $firewallName, $twoFactorFirewallConfigId);
         $this->twoFactorServicesFactory->createFormListener($container, $firewallName, $twoFactorFirewallConfigId);
         $this->twoFactorServicesFactory->createProviderPreparationListener($container, $firewallName, $config);
+        $this->twoFactorServicesFactory->createCsrfTokenManager($container, $firewallName, $config);
         $this->createAuthenticationTokenCreatedListener($container, $firewallName);
 
         return $this->createAuthenticatorService(

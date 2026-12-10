@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\DependencyInjection\Factory\Security;
 
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
+use function in_array;
+use function sprintf;
 
 /**
  * @internal Helper class for TwoFactorFactory only
@@ -77,6 +81,39 @@ class TwoFactorServicesFactory
         return $config['enable_csrf'] ?? false
             ? $csrfTokenManagerId
             : 'scheb_two_factor.null_csrf_token_manager';
+    }
+
+    /**
+     * Symfony's CsrfProtectionListener and the "csrf_token()" Twig function only know Symfony's CSRF token manager.
+     * To make them use the CSRF token manager configured on the firewall, register the firewall's CSRF token id in
+     * Symfony 8.2+'s DelegatingCsrfTokenManager service locator.
+     *
+     * @param array<string,mixed> $config
+     */
+    public function createCsrfTokenManager(ContainerBuilder $container, string $firewallName, array $config): void
+    {
+        if (!$container->hasDefinition('security.csrf_token_manager_locator')) {
+            // DelegatingCsrfTokenManager is only available in Symfony 8.2+
+            return;
+        }
+
+        $csrfTokenManagerId = $this->getCsrfTokenManagerId($config);
+        if (in_array($csrfTokenManagerId, [TwoFactorFactory::DEFAULT_CSRF_TOKEN_MANAGER, 'security.csrf.token_manager', 'scheb_two_factor.null_csrf_token_manager'], true)) {
+            // Either CSRF protection is disabled or Symfony's CSRF token manager is used anyway
+            return;
+        }
+
+        $csrfTokenId = $config['csrf_token_id'] ?? TwoFactorFactory::DEFAULT_CSRF_TOKEN_ID;
+        $locator = $container->getDefinition('security.csrf_token_manager_locator');
+        /** @var array<string, ServiceClosureArgument> $tokenManagers */
+        $tokenManagers = $locator->getArgument(0);
+
+        // A CSRF token id can only be handled by one CSRF token manager
+        if (isset($tokenManagers[$csrfTokenId]) && $csrfTokenManagerId !== (string) $tokenManagers[$csrfTokenId]->getValues()[0]) {
+            throw new InvalidConfigurationException(sprintf('The "two_factor" authenticator of firewall "%s" configures a "csrf_token_manager" for the CSRF token id "%s", but another firewall already configured a different one. Use a distinct "csrf_token_id" per firewall.', $firewallName, $csrfTokenId));
+        }
+
+        $locator->replaceArgument(0, $tokenManagers + [$csrfTokenId => new ServiceClosureArgument(new Reference($csrfTokenManagerId))]);
     }
 
     /**
