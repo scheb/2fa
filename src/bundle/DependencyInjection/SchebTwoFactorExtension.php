@@ -241,8 +241,14 @@ class SchebTwoFactorExtension extends Extension
     private function configureCodeReuseCache(ContainerBuilder $container, array $config): void
     {
         $container->setParameter('scheb_two_factor.code_reuse_cache_duration', $config['code_reuse_cache_duration']);
-        if (($config['code_reuse_cache'] ?? null) !== null) {
+        if (($config['code_reuse_cache'] ?? '') !== '') {
             $container->setAlias('scheb_two_factor.code_reuse_cache', $config['code_reuse_cache']);
+
+            // The cache is optional only as long as none is configured. Once configured, a service that doesn't exist
+            // must fail the container build, instead of being injected as null, which would silently disable the check.
+            $container
+                ->getDefinition('scheb_two_factor.security.listener.check_two_factor_code_reuse')
+                ->replaceArgument(1, new Reference('scheb_two_factor.code_reuse_cache'));
         }
 
         if (($config['code_reuse_default_handler'] ?? null) === null) {
