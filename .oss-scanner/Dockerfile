@@ -30,7 +30,6 @@ RUN composer remove --dev vimeo/psalm --no-install \
     && git checkout -- composer.json \
     && composer update --no-progress --working-dir=app \
     && composer clear-cache \
-    && git update-index --skip-worktree app/config/reference.php \
     && echo /app/config/schema.json >> .git/info/exclude
 
 RUN vendor/bin/phpunit \
