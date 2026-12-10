@@ -57,3 +57,20 @@ If you need to pass the CSRF token in the HTTP header, you can configure the nam
                two_factor:
                    enable_csrf: true
                    csrf_header: X-CSRF-Token
+
+If the CSRF tokens of the two-factor authentication form have to be handled by a CSRF token manager other than Symfony's
+default one, configure the id of that service:
+
+.. code-block:: yaml
+
+   # config/packages/security.yaml
+   security:
+       firewalls:
+           your_firewall_name:
+               two_factor:
+                   enable_csrf: true
+                   csrf_token_manager: acme.custom_csrf_token_manager
+
+The configured CSRF token manager generates and validates every token with the ``csrf_token_id`` of that firewall. This
+includes the token that ``csrf_token(csrfTokenId)`` generates in the template (requires Symfony 8.2+). When multiple
+firewalls use different CSRF token managers, each one has to be configured with a different ``csrf_token_id``.

@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\DependencyInjection\Factory\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorServicesFactory;
+use Scheb\TwoFactorBundle\Security\TwoFactor\Csrf\NullCsrfTokenManager;
 use Scheb\TwoFactorBundle\Tests\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Csrf\DelegatingCsrfTokenManager;
+use function class_exists;
 
 class TwoFactorServicesFactoryTest extends TestCase
 {
@@ -143,6 +152,145 @@ class TwoFactorServicesFactoryTest extends TestCase
     {
         $returnValue = $this->servicesFactory->getCsrfTokenManagerId(['enable_csrf' => true, 'csrf_token_manager' => 'custom_csrf_manager_id']);
         $this->assertEquals('custom_csrf_manager_id', $returnValue);
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_noLocatorDefinition_doNothing(): void
+    {
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => true, 'csrf_token_manager' => 'custom_csrf_manager_id'],
+        );
+
+        $this->assertFalse($this->container->hasDefinition('security.csrf_token_manager_locator'));
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_csrfDisabled_notRegisterInLocator(): void
+    {
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => false, 'csrf_token_manager' => 'custom_csrf_manager_id'],
+        );
+
+        $this->assertSame([], $this->container->getDefinition('security.csrf_token_manager_locator')->getArgument(0));
+    }
+
+    #[Test]
+    #[DataProvider('provideDefaultCsrfTokenManagers')]
+    public function createCsrfTokenManager_defaultCsrfManager_notRegisterInLocator(string $csrfTokenManagerId): void
+    {
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => true, 'csrf_token_manager' => $csrfTokenManagerId],
+        );
+
+        $this->assertSame([], $this->container->getDefinition('security.csrf_token_manager_locator')->getArgument(0));
+    }
+
+    /**
+     * @return array<array<string>>
+     */
+    public static function provideDefaultCsrfTokenManagers(): array
+    {
+        return [
+            ['scheb_two_factor.csrf_token_manager'],
+            ['security.csrf.token_manager'],
+        ];
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_customCsrfManagerConfigured_registerInLocatorForTokenId(): void
+    {
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => true, 'csrf_token_id' => 'custom_token_id', 'csrf_token_manager' => 'custom_csrf_manager_id'],
+        );
+
+        $tokenManagers = $this->container->getDefinition('security.csrf_token_manager_locator')->getArgument(0);
+        $this->assertArrayHasKey('custom_token_id', $tokenManagers);
+        $this->assertEquals(new ServiceClosureArgument(new Reference('custom_csrf_manager_id')), $tokenManagers['custom_token_id']);
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_customCsrfManagerConfigured_customCsrfManagerValidatesTokenId(): void
+    {
+        if (!class_exists(DelegatingCsrfTokenManager::class)) {
+            $this->markTestSkipped('Requires the DelegatingCsrfTokenManager of Symfony 8.2');
+        }
+
+        $customCsrfTokenManager = $this->createMock(CsrfTokenManagerInterface::class);
+        $customCsrfTokenManager
+            ->expects($this->once())
+            ->method('isTokenValid')
+            ->willReturn(false);
+
+        // Symfony's CSRF token manager accepts the token, the configured one does not
+        $this->container->register('security.csrf.token_manager', NullCsrfTokenManager::class)->setPublic(true);
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+        $this->container->register('security.delegating_csrf_token_manager', DelegatingCsrfTokenManager::class)
+            ->setDecoratedService('security.csrf.token_manager')
+            ->setArguments([
+                new Reference('.inner'),
+                new Reference('security.csrf_token_manager_locator'),
+            ]);
+        $this->container->register('custom_csrf_manager_id', CsrfTokenManagerInterface::class)->setSynthetic(true)->setPublic(true);
+
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => true, 'csrf_token_manager' => 'custom_csrf_manager_id'],
+        );
+        $this->container->compile();
+        $this->container->set('custom_csrf_manager_id', $customCsrfTokenManager);
+
+        $csrfTokenManager = $this->container->get('security.csrf.token_manager');
+        $this->assertInstanceOf(DelegatingCsrfTokenManager::class, $csrfTokenManager);
+        $this->assertFalse($csrfTokenManager->isTokenValid(new CsrfToken('two_factor', 'value')));
+        $this->assertTrue($csrfTokenManager->isTokenValid(new CsrfToken('other', 'value')));
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_sameCsrfManagerForSameTokenId_registerInLocator(): void
+    {
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+
+        $config = ['enable_csrf' => true, 'csrf_token_manager' => 'custom_csrf_manager_id'];
+        $this->servicesFactory->createCsrfTokenManager($this->container, self::FIREWALL_NAME, $config);
+        $this->servicesFactory->createCsrfTokenManager($this->container, 'otherFirewallName', $config);
+
+        $tokenManagers = $this->container->getDefinition('security.csrf_token_manager_locator')->getArgument(0);
+        $this->assertCount(1, $tokenManagers);
+        $this->assertArrayHasKey('two_factor', $tokenManagers);
+    }
+
+    #[Test]
+    public function createCsrfTokenManager_differentCsrfManagerForSameTokenId_throwInvalidConfigurationException(): void
+    {
+        $this->container->register('security.csrf_token_manager_locator', ServiceLocator::class)->setArguments([[]]);
+
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            self::FIREWALL_NAME,
+            ['enable_csrf' => true, 'csrf_token_manager' => 'custom_csrf_manager_id'],
+        );
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->servicesFactory->createCsrfTokenManager(
+            $this->container,
+            'otherFirewallName',
+            ['enable_csrf' => true, 'csrf_token_manager' => 'other_csrf_manager_id'],
+        );
     }
 
     #[Test]
