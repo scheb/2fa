@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\Security\Http\Authenticator;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
@@ -28,9 +29,11 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationFailureHandlerI
 use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use function assert;
+use function hash_hmac;
 use function method_exists;
 
 class TwoFactorAuthenticatorTest extends TestCase
@@ -39,6 +42,7 @@ class TwoFactorAuthenticatorTest extends TestCase
 
     private const FIREWALL_NAME = 'firewallName';
     private const CODE = '2faCode';
+    private const THROTTLING_SECRET = 'throttlingSecret';
     private const CSRF_TOKEN = 'csrfToken';
     private const CSRF_TOKEN_ID = 'csrfTokenId';
     private const USERNAME = 'username';
@@ -86,6 +90,7 @@ class TwoFactorAuthenticatorTest extends TestCase
             $this->authenticationRequiredHandler,
             $this->eventDispatcher,
             $this->createMock(LoggerInterface::class),
+            self::THROTTLING_SECRET,
         );
     }
 
@@ -134,6 +139,10 @@ class TwoFactorAuthenticatorTest extends TestCase
         }
 
         $token = $this->createMock(TwoFactorTokenInterface::class);
+        $token
+            ->expects($this->any())
+            ->method('getUserIdentifier')
+            ->willReturn(self::USERNAME);
         $token
             ->expects($this->any())
             ->method('getUser')
@@ -248,6 +257,36 @@ class TwoFactorAuthenticatorTest extends TestCase
         $credentials = $returnValue->getBadge(TwoFactorCodeCredentials::class);
         assert($credentials instanceof TwoFactorCodeCredentials);
         $this->assertEquals(self::CODE, $credentials->getCode());
+    }
+
+    #[Test]
+    #[DataProvider('provideThrottlingIdentifierParts')]
+    public function authenticate_onRequest_userBadgeHasThrottlingIdentifier(bool $multiFactor, string $expectedParts): void
+    {
+        $this->stubIsMultiFactorFirewall($multiFactor);
+        $twoFactorToken = $this->stubTokenStorageHasTwoFactorToken();
+        $twoFactorToken
+            ->expects($this->any())
+            ->method('getCurrentTwoFactorProvider')
+            ->willReturn('providerName');
+
+        $returnValue = $this->authenticator->authenticate($this->request);
+        $userBadge = $returnValue->getBadge(UserBadge::class);
+        assert($userBadge instanceof UserBadge);
+
+        $this->assertSame(hash_hmac('sha256', $expectedParts, self::THROTTLING_SECRET), $userBadge->getUserIdentifier());
+        $this->assertSame($twoFactorToken->getUser(), $userBadge->getUser());
+    }
+
+    /**
+     * @return array<string, array{bool, string}>
+     */
+    public static function provideThrottlingIdentifierParts(): array
+    {
+        return [
+            'any provider completes' => [false, "\0".self::USERNAME],
+            'multi-factor' => [true, "providerName\0".self::USERNAME],
+        ];
     }
 
     #[Test]

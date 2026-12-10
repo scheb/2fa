@@ -24,6 +24,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorFormListener;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderPreparationListener;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\Parameter;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -40,6 +41,8 @@ return static function (ContainerConfigurator $container): void {
                 abstract_arg('Authentication required handler'),
                 service('event_dispatcher'),
                 service('logger')->nullOnInvalid(),
+                // Same zero-config secret Symfony's DefaultLoginRateLimiter uses; Parameter() since it only exists at runtime
+                new Parameter('container.build_hash'),
             ])
 
         ->set('scheb_two_factor.security.authentication.trust_resolver', AuthenticationTrustResolver::class)
