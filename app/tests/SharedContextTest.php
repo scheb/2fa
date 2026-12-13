@@ -30,4 +30,31 @@ class SharedContextTest extends TestCase
         $this->submit2faCode($page, $this->getTotpCode());
         $this->assertUserIsFullyAuthenticated();
     }
+
+    public function testSharedContextFirewallWithoutTwoFactorBlocksTwoFactorToken(): void
+    {
+        $this->setIndividual2faProvidersEnabled(true, false, false);
+
+        // Start 2FA on the "main" firewall
+        $page = $this->performLogin();
+        $this->assert2faIsRequired($page);
+
+        // Publicly accessible routes on the shared-context "api" firewall remain accessible during 2FA
+        $this->client->request('GET', '/api/public');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('Public API endpoint', $this->client->getResponse()->getContent());
+
+        // Routes without role/IS_AUTHENTICATED checks on the shared-context "api" firewall must be blocked
+        // during 2FA and redirect to main's 2FA form
+        $page = $this->client->request('GET', '/api/profile');
+        $this->assert2faIsRequired($page);
+
+        // Completing 2FA on "main" grants access to /api/profile
+        $this->submit2faCode($page, $this->getEmailCode());
+        $this->assertUserIsFullyAuthenticated();
+
+        $this->client->request('GET', '/api/profile');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame('user1', $this->client->getResponse()->getContent());
+    }
 }

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Scheb\TwoFactorBundle\DependencyInjection\Compiler\MailerCompilerPass;
 use Scheb\TwoFactorBundle\DependencyInjection\Compiler\TwoFactorFirewallConfigCompilerPass;
 use Scheb\TwoFactorBundle\DependencyInjection\Compiler\TwoFactorProviderCompilerPass;
+use Scheb\TwoFactorBundle\DependencyInjection\Compiler\TwoFactorSharedContextCompilerPass;
 use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorFactory;
 use Scheb\TwoFactorBundle\SchebTwoFactorBundle;
 use Symfony\Bundle\SecurityBundle\DependencyInjection\SecurityExtension;
@@ -24,6 +25,7 @@ class SchebTwoFactorBundleTest extends TestCase
         $compilerPasses = [
             $this->isInstanceOf(TwoFactorProviderCompilerPass::class),
             $this->isInstanceOf(TwoFactorFirewallConfigCompilerPass::class),
+            $this->isInstanceOf(TwoFactorSharedContextCompilerPass::class),
             $this->isInstanceOf(MailerCompilerPass::class),
         ];
 

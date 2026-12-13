@@ -31,6 +31,12 @@ $config = [
             'pattern' => '^/(_(profiler|wdt)|css|images|js)/',
             'security' => false,
         ],
+        'api' => [
+            'pattern' => '^/api',
+            'lazy' => true,
+            'context' => 'main',
+            'provider' => 'our_db_provider',
+        ],
         'shop' => [
             'pattern' => '^/shop',
             'context' => 'main',
@@ -81,6 +87,7 @@ $config = [
     ],
     'access_control' => [
         ['path' => '^/alwaysAccessible', 'role' => 'PUBLIC_ACCESS'],
+        ['path' => '^/api/public', 'role' => 'PUBLIC_ACCESS'],
         ['path' => '^/style.css', 'role' => 'PUBLIC_ACCESS'],
         ['path' => '^/login', 'role' => 'PUBLIC_ACCESS'],
         ['path' => '^/shop/login', 'role' => 'PUBLIC_ACCESS'],
