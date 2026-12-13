@@ -85,7 +85,12 @@ Bundle Configuration
            - 192.168.0.0/16  # One IPv4 subnet
            - 2001:0db8:85a3:0000:0000:8a2e:0370:7334  # One IPv6
            - 2001:db8:abcd:0012::0/64  # One IPv6 subnet
-           - !php/const Symfony\Component\HttpFoundation\IpUtils::PRIVATE_SUBNETS # All private IPv4 and IPv6 subnets
+           # All private IPv4 and IPv6 ranges (available since Symfony 6.4.50, 7.4.23, and 8.1.11).
+           # Do not use IpUtils::PRIVATE_SUBNETS: it is a deny list for outgoing requests and includes IPv4-embedding
+           # IPv6 prefixes (IPv4-mapped, IPv4-compatible, 6to4, Teredo, NAT64) that cover public IPv4 addresses.
+           # If IpUtils::PRIVATE_SUBNETS is configured, those embedding prefixes are ignored automatically, and
+           # IPv4-mapped IPv6 addresses are matched against the IPv4 ranges.
+           - !php/const Symfony\Component\HttpFoundation\IpUtils::PRIVATE_RANGES
 
        # If you want to have your own implementation to retrieve the whitelisted IPs.
        # The configuration option "ip_whitelist" becomes meaningless in that case.
