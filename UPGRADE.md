@@ -6,6 +6,10 @@ Here's an overview if you have to do any work when upgrading.
 7.x to 8.x
 ----------
 
+When multiple firewalls with `two_factor` enabled share a security `context`, two-factor authentication codes must now
+be submitted to the `check_path` of the firewall on which the login was started. Submitting a code to another firewall's
+`check_path` is rejected with an `AccessDeniedException` (redirecting back to the originating firewall's 2FA form).
+
 Priority of the two-factor authenticator has changed from `0` to `-100`. Please make sure your authentication system
 is still working fine, especially when you're using custom (non-official) authenticators. You might need to adjust
 the priority of your custom authenticator.

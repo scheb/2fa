@@ -81,6 +81,12 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
             throw new AccessDeniedException('User is not in a two-factor authentication process.');
         }
 
+        if ($currentToken->getFirewallName() !== $this->twoFactorFirewallConfig->getFirewallName()) {
+            // Firewalls sharing a security context see each other's token. The two-factor process must be completed on
+            // the firewall it was started on, otherwise the wrong firewall's configuration and listeners would apply.
+            throw new AccessDeniedException('User is in a two-factor authentication process of a different firewall.');
+        }
+
         $this->dispatchTwoFactorAuthenticationEvent(TwoFactorAuthenticationEvents::ATTEMPT, $request, $currentToken);
 
         $credentials = new TwoFactorCodeCredentials($currentToken, $this->twoFactorFirewallConfig->getAuthCodeFromRequest($request));

@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 use App\Entity\User;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('security', [
         'providers' => [
+            'customers' => [
+                'memory' => [
+                    'users' => [
+                        'customer' => ['password' => 'test'],
+                    ],
+                ],
+            ],
             'our_db_provider' => [
                 'entity' => [
                     'class' => User::class,
@@ -17,11 +25,25 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'password_hashers' => [
             User::class => ['algorithm' => 'sha1'],
+            InMemoryUser::class => 'plaintext',
         ],
         'firewalls' => [
             'dev' => [
                 'pattern' => '^/(_(profiler|wdt)|css|images|js)/',
                 'security' => false,
+            ],
+            'shop' => [
+                'pattern' => '^/shop',
+                'context' => 'main',
+                'provider' => 'customers',
+                'form_login' => [
+                    'login_path' => 'shop_login',
+                    'check_path' => 'shop_login',
+                ],
+                'two-factor' => [
+                    'auth_form_path' => 'shop_2fa_login',
+                    'check_path' => 'shop_2fa_login_check',
+                ],
             ],
             'main' => [
                 'lazy' => true,
@@ -62,6 +84,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ['path' => '^/alwaysAccessible', 'role' => 'PUBLIC_ACCESS'],
             ['path' => '^/style.css', 'role' => 'PUBLIC_ACCESS'],
             ['path' => '^/login', 'role' => 'PUBLIC_ACCESS'],
+            ['path' => '^/shop/login', 'role' => 'PUBLIC_ACCESS'],
+            ['path' => '^/shop/2fa', 'role' => 'IS_AUTHENTICATED_2FA_IN_PROGRESS'],
             ['path' => '^/2fa', 'role' => 'IS_AUTHENTICATED_2FA_IN_PROGRESS'],
             ['path' => '^/authenticated$', 'role' => 'IS_AUTHENTICATED'],
             ['path' => '^/authenticatedExpression$', 'allow_if' => 'is_authenticated()'],
