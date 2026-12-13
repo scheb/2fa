@@ -92,7 +92,9 @@ authentication.
        path: /2fa_check
 
 If you have multiple firewalls with two-factor authentication, each one needs its own set of login and
-check routes that must be located within the associated firewall's path ``pattern``.
+check routes that must be located within the associated firewall's path ``pattern``. Even when firewalls share a
+security ``context``, a two-factor authentication process can only be completed on the ``check_path`` of the firewall
+on which it was started.
 
 Step 4: Configure the firewall
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
