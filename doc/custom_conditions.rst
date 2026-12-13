@@ -52,7 +52,7 @@ this would bypass 2fa when the authenticator is used:
    {
        public function createToken(Passport $passport, string $firewallName): TokenInterface
        {
-           $token = parent::createAuthenticatedToken($passport, $firewallName);
+           $token = parent::createToken($passport, $firewallName);
 
            // Set this to bypass 2fa for this authenticator
            $token->setAttribute(TwoFactorAuthenticator::FLAG_2FA_COMPLETE, true);
