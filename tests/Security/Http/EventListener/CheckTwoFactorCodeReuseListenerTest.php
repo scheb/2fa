@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Tests\Security\Http\EventListener;
 
 use DateInterval;
 use DateTimeInterface;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -76,7 +77,7 @@ class CheckTwoFactorCodeReuseListenerTest extends TestCase
     }
 
     #[Test]
-    public function checkForCodeReuse_invalidCacheProvider_nothingHappensButLogged(): void
+    public function checkForCodeReuse_invalidCacheProvider_loggedAndExceptionThrown(): void
     {
         $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, new stdClass(), 60, $this->logger);
         $this->expectDoNothing();
@@ -87,7 +88,18 @@ class CheckTwoFactorCodeReuseListenerTest extends TestCase
                 .'as the cache object if you want to disallow reusing 2FA-codes!',
             );
 
+        $this->expectException(LogicException::class);
         $listener->checkForCodeReuse(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
+    }
+
+    #[Test]
+    public function rememberCode_invalidCacheProvider_loggedAndExceptionThrown(): void
+    {
+        $listener = new CheckTwoFactorCodeReuseListener($this->eventDispatcher, new stdClass(), 60, $this->logger);
+        $this->logger->expects($this->once())->method('error');
+
+        $this->expectException(LogicException::class);
+        $listener->rememberCode(new TwoFactorCodeEvent($this->user, self::MFA_CODE));
     }
 
     #[Test]
