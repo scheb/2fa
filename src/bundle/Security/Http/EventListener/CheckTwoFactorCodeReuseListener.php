@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Security\Http\EventListener;
 
+use LogicException;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
@@ -11,8 +12,10 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeReusedEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use function get_debug_type;
 use function preg_replace;
 use function sha1;
+use function sprintf;
 
 /**
  * @final
@@ -70,7 +73,8 @@ class CheckTwoFactorCodeReuseListener implements EventSubscriberInterface
                 $this->logger->error('Your reuse-cache seems to be configured wrongly! Provide a CacheItemPoolInterface as the cache object if you want to disallow reusing 2FA-codes!');
             }
 
-            return null;
+            // A reuse-cache was configured, so the check was asked for. Don't silently skip it, that would accept reused codes.
+            throw new LogicException(sprintf('The code reuse cache must implement "%s", "%s" given.', CacheItemPoolInterface::class, get_debug_type($this->cache)));
         }
 
         return $this->cache;
