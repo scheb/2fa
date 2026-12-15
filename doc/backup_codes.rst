@@ -52,7 +52,7 @@ Backup codes have to be provided from the user object. The user entity has to im
            /**
             * Check if it is a valid backup code.
             */
-           public function isBackupCode(string $code): bool
+           public function isBackupCode(#[\SensitiveParameter] string $code): bool
            {
                return in_array($code, $this->backupCodes);
            }
@@ -60,7 +60,7 @@ Backup codes have to be provided from the user object. The user entity has to im
            /**
             * Invalidate a backup code
             */
-           public function invalidateBackupCode(string $code): void
+           public function invalidateBackupCode(#[\SensitiveParameter] string $code): void
            {
                $key = array_search($code, $this->backupCodes);
                if ($key !== false){
@@ -98,7 +98,7 @@ Backup codes have to be provided from the user object. The user entity has to im
            /**
             * Check if it is a valid backup code.
             */
-           public function isBackupCode(string $code): bool
+           public function isBackupCode(#[\SensitiveParameter] string $code): bool
            {
                return in_array($code, $this->backupCodes);
            }
@@ -106,7 +106,7 @@ Backup codes have to be provided from the user object. The user entity has to im
            /**
             * Invalidate a backup code
             */
-           public function invalidateBackupCode(string $code): void
+           public function invalidateBackupCode(#[\SensitiveParameter] string $code): void
            {
                $key = array_search($code, $this->backupCodes);
                if ($key !== false){

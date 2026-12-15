@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scheb\TwoFactorBundle\Model\Totp;
 
 use InvalidArgumentException;
+use SensitiveParameter;
 use function in_array;
 use function sprintf;
 
@@ -25,6 +26,7 @@ class TotpConfiguration implements TotpConfigurationInterface
      * @param int    $digits    Number of digits of the one-time password
      */
     public function __construct(
+        #[SensitiveParameter]
         private readonly string $secret,
         private readonly string $algorithm,
         private readonly int $period,

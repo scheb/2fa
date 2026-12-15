@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp;
 
 use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
+use SensitiveParameter;
 
 interface TotpAuthenticatorInterface
 {
     /**
      * Validates the code, which was entered by the user.
      */
-    public function checkCode(TwoFactorInterface $user, string $code): bool;
+    public function checkCode(
+        TwoFactorInterface $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool;
 
     /**
      * Generate the content for a QR-Code to be scanned by the authenticator app.

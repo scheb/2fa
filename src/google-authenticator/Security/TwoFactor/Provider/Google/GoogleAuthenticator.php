@@ -8,6 +8,7 @@ use ParagonIE\ConstantTime\Base32;
 use Scheb\TwoFactorBundle\Model\Google\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\GoogleAuthenticatorCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
+use SensitiveParameter;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use function preg_replace;
 use function random_bytes;
@@ -26,8 +27,11 @@ class GoogleAuthenticator implements GoogleAuthenticatorInterface
     ) {
     }
 
-    public function checkCode(TwoFactorInterface $user, string $code): bool
-    {
+    public function checkCode(
+        TwoFactorInterface $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool {
         $event = new TwoFactorCodeEvent($user, $code);
         $this->eventDispatcher->dispatch($event, GoogleAuthenticatorCodeEvents::CHECK);
 

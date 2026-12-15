@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials
 
 use LogicException;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
+use SensitiveParameter;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\CredentialsInterface;
 
 /**
@@ -17,6 +18,7 @@ class TwoFactorCodeCredentials implements CredentialsInterface
 
     public function __construct(
         private readonly TwoFactorTokenInterface $twoFactorToken,
+        #[SensitiveParameter]
         private string|null $code,
     ) {
     }

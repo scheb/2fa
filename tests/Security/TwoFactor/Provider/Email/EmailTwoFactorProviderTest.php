@@ -209,6 +209,18 @@ class EmailTwoFactorProviderTest extends TestCase
     }
 
     #[Test]
+    public function validateAuthenticationCode_eventListenerThrowsException_codeNotInStackTrace(): void
+    {
+        $user = $this->createUser();
+        $this->stubDispatchThrowsException();
+
+        $this->assertNotInStackTraceOfException(
+            self::VALID_AUTH_CODE,
+            fn () => $this->provider->validateAuthenticationCode($user, self::VALID_AUTH_CODE),
+        );
+    }
+
+    #[Test]
     public function validateAuthenticationCode_validCodeGiven_invalidateCode(): void
     {
         $user = $this->createUser();

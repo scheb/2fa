@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Security\Http\EventListener;
 
 use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\PreparationRecorderInterface;
+use SensitiveParameter;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
@@ -54,5 +55,10 @@ abstract class AbstractCheckCodeListener implements EventSubscriberInterface
         $credentialsBadge->markResolved();
     }
 
-    abstract protected function isValidCode(string $providerName, object $user, string $code): bool;
+    abstract protected function isValidCode(
+        string $providerName,
+        object $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool;
 }

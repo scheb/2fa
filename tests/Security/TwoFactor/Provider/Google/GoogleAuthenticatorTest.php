@@ -127,6 +127,17 @@ class GoogleAuthenticatorTest extends TestCase
     }
 
     #[Test]
+    public function checkCode_eventListenerThrowsException_codeNotInStackTrace(): void
+    {
+        $this->stubDispatchThrowsException();
+
+        $this->assertNotInStackTraceOfException(
+            self::VALID_AUTH_CODE,
+            fn () => $this->authenticator->checkCode($this->user, self::VALID_AUTH_CODE),
+        );
+    }
+
+    #[Test]
     public function getQRContent_getContentForQrCode_returnUri(): void
     {
         $this->totp

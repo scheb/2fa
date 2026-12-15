@@ -116,4 +116,16 @@ class CheckBackupCodeListenerTest extends AbstractCheckCodeListenerTestSetup
 
         $this->listener->checkPassport($this->checkPassportEvent);
     }
+
+    #[Test]
+    public function checkPassport_eventListenerThrowsException_codeNotInStackTrace(): void
+    {
+        $this->stubAllPreconditionsFulfilled();
+        $this->stubDispatchThrowsException();
+
+        $this->assertNotInStackTraceOfException(
+            self::CODE,
+            fn () => $this->listener->checkPassport($this->checkPassportEvent),
+        );
+    }
 }

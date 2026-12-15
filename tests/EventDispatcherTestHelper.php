@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Tests;
 
 use PHPUnit\Framework\Constraint\Constraint;
 use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use function count;
 
@@ -26,6 +27,17 @@ trait EventDispatcherTestHelper
         $this->eventDispatcher
             ->expects($this->never())
             ->method($this->anything());
+    }
+
+    protected function stubDispatchThrowsException(): void
+    {
+        $this->eventDispatcher
+            ->expects($this->any())
+            ->method('dispatch')
+            ->willReturnCallback(static function (): never {
+                // Created within the call, to have the stack trace of an exception from an event listener
+                throw new RuntimeException('Event listener failed');
+            });
     }
 
     /**

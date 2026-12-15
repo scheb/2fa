@@ -11,6 +11,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\PreparationRecorderInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderRegistry;
+use SensitiveParameter;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -29,8 +30,12 @@ class CheckTwoFactorCodeListener extends AbstractCheckCodeListener
         parent::__construct($preparationRecorder);
     }
 
-    protected function isValidCode(string $providerName, object $user, string $code): bool
-    {
+    protected function isValidCode(
+        string $providerName,
+        object $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool {
         $this->eventDispatcher->dispatch(
             new TwoFactorCodeEvent($user, $code),
             TwoFactorAuthenticationEvents::CHECK,

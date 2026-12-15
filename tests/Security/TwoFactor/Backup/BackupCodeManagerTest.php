@@ -7,6 +7,7 @@ namespace Scheb\TwoFactorBundle\Tests\Security\TwoFactor\Backup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
 use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
 use Scheb\TwoFactorBundle\Model\PersisterInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Backup\BackupCodeManager;
@@ -94,5 +95,24 @@ class BackupCodeManagerTest extends TestCase
             ->with($user);
 
         $this->backupCodeManager->invalidateBackupCode($user, 'c0de');
+    }
+
+    #[Test]
+    public function invalidateBackupCode_persisterThrowsException_codeNotInStackTrace(): void
+    {
+        $user = $this->createUserWithBackupCodeInterface();
+        $this->persister
+            ->expects($this->any())
+            ->method('persist')
+            ->willReturnCallback(static function (): never {
+                // Created within the call, to have the stack trace of an exception from the persister
+                throw new RuntimeException('User cannot be persisted');
+            });
+
+        // The backup code is still valid, when its invalidation could not be persisted
+        $this->assertNotInStackTraceOfException(
+            'c0de',
+            fn () => $this->backupCodeManager->invalidateBackupCode($user, 'c0de'),
+        );
     }
 }
