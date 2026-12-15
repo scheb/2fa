@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\Security\TwoFactor;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Scheb\TwoFactorBundle\Security\Http\Utils\RequestDataReader;
@@ -269,7 +270,8 @@ class TwoFactorFirewallConfigTest extends TestCase
     }
 
     #[Test]
-    public function hasTrustedDeviceParameterInRequest_trueLikeValue_returnTrue(): void
+    #[DataProvider('provideTrueLikeValues')]
+    public function hasTrustedDeviceParameterInRequest_trueLikeValue_returnTrue(string|int|float|bool $value): void
     {
         $request = Request::create('http://example.com/', 'GET');
         $config = $this->createConfig(['trusted_parameter_name' => 'trusted_flag']);
@@ -278,14 +280,33 @@ class TwoFactorFirewallConfigTest extends TestCase
             ->expects($this->once())
             ->method('getRequestValue')
             ->with($this->identicalTo($request), 'trusted_flag')
-            ->willReturn(1);
+            ->willReturn($value);
 
         $returnValue = $config->hasTrustedDeviceParameterInRequest($request);
         $this->assertTrue($returnValue);
     }
 
+    /**
+     * @return array<array<string|int|float|bool>>
+     */
+    public static function provideTrueLikeValues(): array
+    {
+        return [
+            [true],
+            [1],
+            [1.0],
+            ['1'],
+            ['true'],
+            ['TRUE'],
+            ['on'],
+            ['yes'],
+            ['trusted'], // Custom value of a checkbox
+        ];
+    }
+
     #[Test]
-    public function hasTrustedDeviceParameterInRequest_falseLikeValue_returnFalse(): void
+    #[DataProvider('provideFalseLikeValues')]
+    public function hasTrustedDeviceParameterInRequest_falseLikeValue_returnFalse(string|int|float|bool|null $value): void
     {
         $request = Request::create('http://example.com/', 'GET');
         $config = $this->createConfig(['trusted_parameter_name' => 'trusted_flag']);
@@ -294,10 +315,29 @@ class TwoFactorFirewallConfigTest extends TestCase
             ->expects($this->once())
             ->method('getRequestValue')
             ->with($this->identicalTo($request), 'trusted_flag')
-            ->willReturn(0);
+            ->willReturn($value);
 
         $returnValue = $config->hasTrustedDeviceParameterInRequest($request);
         $this->assertFalse($returnValue);
+    }
+
+    /**
+     * @return array<array<string|int|float|bool|null>>
+     */
+    public static function provideFalseLikeValues(): array
+    {
+        return [
+            [null],
+            [false],
+            [0],
+            [0.0],
+            [''],
+            ['0'],
+            ['false'],
+            ['FALSE'],
+            ['off'],
+            ['no'],
+        ];
     }
 
     #[Test]
