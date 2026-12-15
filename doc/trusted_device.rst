@@ -90,7 +90,8 @@ Flagging a device as "trusted"
 ------------------------------
 
 To flag a device as "trusted", in the last step of the 2fa process, you have to pass a parameter ``_trusted`` with a
-``true``-like value. The parameter name can be changed in the firewall configuration:
+``true``-like value. The values ``false``, ``off``, ``no``, ``0`` and an empty value are treated like a missing
+parameter, the device is not flagged as "trusted". The parameter name can be changed in the firewall configuration:
 
 .. code-block:: yaml
 

@@ -8,6 +8,9 @@ use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorFactory;
 use Scheb\TwoFactorBundle\Security\Http\Utils\RequestDataReader;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\HttpUtils;
+use function filter_var;
+use const FILTER_NULL_ON_FAILURE;
+use const FILTER_VALIDATE_BOOL;
 
 /**
  * @final
@@ -113,7 +116,10 @@ class TwoFactorFirewallConfig
 
     public function hasTrustedDeviceParameterInRequest(Request $request): bool
     {
-        return (bool) $this->requestDataReader->getRequestValue($request, $this->getTrustedParameterName());
+        $value = $this->requestDataReader->getRequestValue($request, $this->getTrustedParameterName());
+
+        // A boolean cast alone would take the strings "false", "off" and "no" as a request to trust the device
+        return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? (bool) $value;
     }
 
     public function getCsrfTokenFromRequest(Request $request): string
