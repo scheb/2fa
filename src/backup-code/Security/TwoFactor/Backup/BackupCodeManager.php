@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Security\TwoFactor\Backup;
 
 use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
 use Scheb\TwoFactorBundle\Model\PersisterInterface;
+use SensitiveParameter;
 
 /**
  * @final
@@ -16,8 +17,11 @@ class BackupCodeManager implements BackupCodeManagerInterface
     {
     }
 
-    public function isBackupCode(object $user, string $code): bool
-    {
+    public function isBackupCode(
+        object $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool {
         if ($user instanceof BackupCodeInterface) {
             return $user->isBackupCode($code);
         }
@@ -25,8 +29,11 @@ class BackupCodeManager implements BackupCodeManagerInterface
         return false;
     }
 
-    public function invalidateBackupCode(object $user, string $code): void
-    {
+    public function invalidateBackupCode(
+        object $user,
+        #[SensitiveParameter]
+        string $code,
+    ): void {
         if (!$user instanceof BackupCodeInterface) {
             return;
         }

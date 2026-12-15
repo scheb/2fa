@@ -120,6 +120,18 @@ class CheckBackupCodeListenerTest extends AbstractCheckCodeListenerTestSetup
     }
 
     #[Test]
+    public function checkPassport_eventListenerThrowsException_codeNotInStackTrace(): void
+    {
+        $this->stubAllPreconditionsFulfilled();
+        $this->stubDispatchThrowsException();
+
+        $this->assertNotInStackTraceOfException(
+            self::CODE,
+            fn () => $this->listener->checkPassport($this->checkPassportEvent),
+        );
+    }
+
+    #[Test]
     public function checkPassport_validBackupCode_addOtpAuthenticationMethodBadge(): void
     {
         if (!class_exists(AuthenticationMethodBadge::class)) {

@@ -13,6 +13,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\AuthenticationMethodProvid
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Email\Generator\CodeGeneratorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorFormRendererInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface;
+use SensitiveParameter;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use function hash_equals;
 use function preg_replace;
@@ -55,8 +56,11 @@ class EmailTwoFactorProvider implements TwoFactorProviderInterface, Authenticati
         $this->eventDispatcher->dispatch($event, EmailCodeEvents::SENT);
     }
 
-    public function validateAuthenticationCode(object $user, string $authenticationCode): bool
-    {
+    public function validateAuthenticationCode(
+        object $user,
+        #[SensitiveParameter]
+        string $authenticationCode,
+    ): bool {
         if (!$user instanceof TwoFactorInterface) {
             return false;
         }

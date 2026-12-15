@@ -32,4 +32,13 @@ class TotpConfigurationTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         new TotpConfiguration(self::SECRET, 'invalidAlgorithm', self::PERIOD, self::DIGITS);
     }
+
+    #[Test]
+    public function construct_invalidAlgorithm_secretNotInStackTrace(): void
+    {
+        $this->assertNotInStackTraceOfException(
+            self::SECRET,
+            static fn () => new TotpConfiguration(self::SECRET, 'invalidAlgorithm', self::PERIOD, self::DIGITS),
+        );
+    }
 }

@@ -130,6 +130,23 @@ class CheckTwoFactorCodeListenerTest extends AbstractCheckCodeListenerTestSetup
     }
 
     #[Test]
+    public function checkPassport_invalidCode_codeNotInStackTrace(): void
+    {
+        $this->stubAllPreconditionsFulfilled();
+
+        $authenticationProvider = $this->stubTwoFactorAuthenticationProvider();
+        $authenticationProvider
+            ->expects($this->any())
+            ->method('validateAuthenticationCode')
+            ->willReturn(false);
+
+        $this->assertNotInStackTraceOfException(
+            self::CODE,
+            fn () => $this->listener->checkPassport($this->checkPassportEvent),
+        );
+    }
+
+    #[Test]
     public function checkPassport_validCodeOfProviderWithAuthenticationMethod_addAuthenticationMethodBadge(): void
     {
         if (!class_exists(AuthenticationMethodBadge::class)) {

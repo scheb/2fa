@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Security\TwoFactor\Event;
 
+use SensitiveParameter;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
@@ -13,6 +14,7 @@ class TwoFactorCodeEvent extends Event
 {
     public function __construct(
         private readonly object $user,
+        #[SensitiveParameter]
         private readonly string $code,
     ) {
     }

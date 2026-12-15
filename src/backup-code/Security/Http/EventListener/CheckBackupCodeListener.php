@@ -8,6 +8,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Backup\BackupCodeManagerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\BackupCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\PreparationRecorderInterface;
+use SensitiveParameter;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -28,8 +29,12 @@ class CheckBackupCodeListener extends AbstractCheckCodeListener
         parent::__construct($preparationRecorder);
     }
 
-    protected function isValidCode(string $providerName, object $user, string $code): bool
-    {
+    protected function isValidCode(
+        string $providerName,
+        object $user,
+        #[SensitiveParameter]
+        string $code,
+    ): bool {
         $event = new TwoFactorCodeEvent($user, $code);
         $this->eventDispatcher->dispatch($event, BackupCodeEvents::CHECK);
 
