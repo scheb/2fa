@@ -168,6 +168,11 @@ Firewall Configuration
                                                     # to complete two-factor authentication to view a page. This would
                                                     # prepare right before redirecting to the two-factor form.
 
+                   # Hard time limit (in seconds) to complete two-factor authentication after it is initiated.
+                   # Once exceeded, the 2FA session is terminated and the user must re-authenticate from the first factor.
+                   # Set to null or 0 to disable. Note: email 2FA flows may need a higher limit if users wait for emails.
+                   time_limit: 300
+
                    enable_csrf: true                # If CSRF protection should be enabled on the two-factor auth form
                    csrf_parameter: _csrf_token      # The default CSRF parameter name
                                                     # (supports symfony/property-access notation for nested values)

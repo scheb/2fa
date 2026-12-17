@@ -66,4 +66,9 @@ class TwoFactorAuthenticationEvents
      * When the two-factor process will not start because at least one 2fa condition is not met.
      */
     public const string SKIPPED = 'scheb_two_factor.authentication.skipped';
+
+    /**
+     * When the two-factor authentication process has expired because the configured time limit was exceeded.
+     */
+    public const string EXPIRED = 'scheb_two_factor.authentication.expired';
 }

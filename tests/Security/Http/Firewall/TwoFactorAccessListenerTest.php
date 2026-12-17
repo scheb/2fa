@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Scheb\TwoFactorBundle\Security\Authorization\TwoFactorAccessDecider;
 use Scheb\TwoFactorBundle\Security\Http\Firewall\TwoFactorAccessListener;
+use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorExpirationHandler;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Scheb\TwoFactorBundle\Tests\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,6 +37,7 @@ class TwoFactorAccessListenerTest extends TestCase
             $this->twoFactorFirewallConfig,
             $this->tokenStorage,
             $this->twoFactorAccessDecider,
+            $this->createMock(TwoFactorExpirationHandler::class),
         );
     }
 
@@ -181,5 +183,64 @@ class TwoFactorAccessListenerTest extends TestCase
         $this->expectExceptionMessage('User is in a two-factor authentication process');
 
         $this->accessListener->authenticate($this->createRequestEvent());
+    }
+
+    #[Test]
+    public function authenticate_twoFactorExpired_throwAccessDeniedException(): void
+    {
+        $token = $this->createTwoFactorToken();
+        $this->stubTokenStorageHasToken($token);
+        $this->stubRequestIsCheckPath(false);
+        $this->stubRequestIsAuthPath(false);
+
+        $expirationHandler = $this->createMock(TwoFactorExpirationHandler::class);
+        $expirationHandler
+            ->expects($this->once())
+            ->method('terminateIfExpired')
+            ->with($this->request, $token)
+            ->willReturn(true);
+
+        $accessListener = new TwoFactorAccessListener(
+            $this->twoFactorFirewallConfig,
+            $this->tokenStorage,
+            $this->twoFactorAccessDecider,
+            $expirationHandler,
+        );
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Two-factor authentication time limit exceeded.');
+
+        $accessListener->authenticate($this->createRequestEvent());
+    }
+
+    #[Test]
+    public function authenticate_twoFactorNotExpired_continuesToAccessDecider(): void
+    {
+        $token = $this->createTwoFactorToken();
+        $this->stubTokenStorageHasToken($token);
+        $this->stubRequestIsCheckPath(false);
+        $this->stubRequestIsAuthPath(false);
+
+        $expirationHandler = $this->createMock(TwoFactorExpirationHandler::class);
+        $expirationHandler
+            ->expects($this->once())
+            ->method('terminateIfExpired')
+            ->with($this->request, $token)
+            ->willReturn(false);
+
+        $this->twoFactorAccessDecider
+            ->expects($this->once())
+            ->method('isAccessible')
+            ->with($this->request, $token)
+            ->willReturn(true);
+
+        $accessListener = new TwoFactorAccessListener(
+            $this->twoFactorFirewallConfig,
+            $this->tokenStorage,
+            $this->twoFactorAccessDecider,
+            $expirationHandler,
+        );
+
+        $accessListener->authenticate($this->createRequestEvent());
     }
 }

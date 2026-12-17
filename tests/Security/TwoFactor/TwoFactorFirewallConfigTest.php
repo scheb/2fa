@@ -7,6 +7,7 @@ namespace Scheb\TwoFactorBundle\Tests\Security\TwoFactor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorFactory;
 use Scheb\TwoFactorBundle\Security\Http\Utils\RequestDataReader;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Scheb\TwoFactorBundle\Tests\TestCase;
@@ -370,5 +371,29 @@ class TwoFactorFirewallConfigTest extends TestCase
 
         $returnValue = $config->getCsrfTokenFromRequest($request);
         $this->assertEquals('header_csrf_code', $returnValue);
+    }
+
+    #[Test]
+    public function getTimeLimit_optionNotSet_returnDefault(): void
+    {
+        $this->assertSame(TwoFactorFactory::DEFAULT_TIME_LIMIT, $this->createConfig([])->getTimeLimit());
+    }
+
+    #[Test]
+    public function getTimeLimit_optionSet_returnThatValue(): void
+    {
+        $this->assertSame(120, $this->createConfig(['time_limit' => 120])->getTimeLimit());
+    }
+
+    #[Test]
+    public function getTimeLimit_optionExplicitlyNull_returnNull(): void
+    {
+        $this->assertNull($this->createConfig(['time_limit' => null])->getTimeLimit());
+    }
+
+    #[Test]
+    public function getTimeLimit_optionZero_returnNull(): void
+    {
+        $this->assertNull($this->createConfig(['time_limit' => 0])->getTimeLimit());
     }
 }

@@ -15,6 +15,14 @@ interface TwoFactorTokenInterface extends TokenInterface
     public const string ATTRIBUTE_NAME_USE_REMEMBER_ME = 'use_remember_me';
 
     /**
+     * Unix timestamp when the 2FA process was initiated. Custom flows bypassing TwoFactorProviderInitiator
+     * must set this attribute for time_limit enforcement to apply.
+     *
+     * @internal
+     */
+    public const string ATTRIBUTE_NAME_INITIATED_AT = 'initiated_at';
+
+    /**
      * Return the authenticated token.
      */
     public function getAuthenticatedToken(): TokenInterface;

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\DependencyInjection\Factory\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorFactory;
 use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorServicesFactory;
 use Scheb\TwoFactorBundle\Tests\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -77,6 +79,7 @@ two_factor:
     csrf_parameter: _custom_csrf_token
     csrf_token_id: custom_two_factor
     csrf_header: x-custom-csrf-header
+    time_limit: 120
 EOF;
         $parser = new Parser();
 
@@ -154,6 +157,11 @@ EOF;
 
         $this->servicesFactory
             ->expects($this->once())
+            ->method('createExpirationListener')
+            ->with($this->container, self::FIREWALL_NAME, self::TWO_FACTOR_FIREWALL_CONFIG_ID);
+
+        $this->servicesFactory
+            ->expects($this->once())
             ->method('createProviderPreparationListener')
             ->with($this->container, self::FIREWALL_NAME, $this->isArray());
 
@@ -212,6 +220,7 @@ EOF;
         $this->assertEquals(TwoFactorFactory::DEFAULT_CSRF_PARAMETER, $processedConfiguration['csrf_parameter']);
         $this->assertEquals(TwoFactorFactory::DEFAULT_CSRF_TOKEN_ID, $processedConfiguration['csrf_token_id']);
         $this->assertNull($processedConfiguration['csrf_header']);
+        $this->assertSame(TwoFactorFactory::DEFAULT_TIME_LIMIT, $processedConfiguration['time_limit']);
     }
 
     #[Test]
@@ -238,6 +247,50 @@ EOF;
         $this->assertEquals('_custom_csrf_token', $processedConfiguration['csrf_parameter']);
         $this->assertEquals('custom_two_factor', $processedConfiguration['csrf_token_id']);
         $this->assertEquals('x-custom-csrf-header', $processedConfiguration['csrf_header']);
+        $this->assertSame(120, $processedConfiguration['time_limit']);
+    }
+
+    #[Test]
+    public function addConfiguration_timeLimitNull_disablesTimeLimit(): void
+    {
+        $yaml = "two_factor:\n    time_limit: null";
+        $config = (new Parser())->parse($yaml);
+        $processedConfiguration = $this->processConfiguration($config);
+
+        $this->assertNull($processedConfiguration['time_limit']);
+    }
+
+    #[Test]
+    public function addConfiguration_timeLimitZero_allowsZero(): void
+    {
+        $yaml = "two_factor:\n    time_limit: 0";
+        $config = (new Parser())->parse($yaml);
+        $processedConfiguration = $this->processConfiguration($config);
+
+        $this->assertSame(0, $processedConfiguration['time_limit']);
+    }
+
+    #[Test]
+    #[DataProvider('provideInvalidTimeLimits')]
+    public function addConfiguration_invalidTimeLimit_throwsInvalidConfigurationException(mixed $invalidValue): void
+    {
+        $config = ['two_factor' => ['time_limit' => $invalidValue]];
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->processConfiguration($config);
+    }
+
+    /**
+     * @return array<string,array{mixed}>
+     */
+    public static function provideInvalidTimeLimits(): array
+    {
+        return [
+            'negative int' => [-1],
+            'string' => ['abc'],
+            'float' => [1.5],
+            'bool' => [true],
+        ];
     }
 
     #[Test]

@@ -174,4 +174,13 @@ class TwoFactorServicesFactory
             ->replaceArgument(0, new Reference($twoFactorFirewallConfigId))
             ->addTag('kernel.event_subscriber');
     }
+
+    public function createExpirationListener(ContainerBuilder $container, string $firewallName, string $twoFactorFirewallConfigId): void
+    {
+        $listenerId = TwoFactorFactory::EXPIRATION_LISTENER_ID_PREFIX.$firewallName;
+        $container
+            ->setDefinition($listenerId, new ChildDefinition(TwoFactorFactory::EXPIRATION_LISTENER_DEFINITION_ID))
+            ->replaceArgument(0, new Reference($twoFactorFirewallConfigId))
+            ->addTag('kernel.event_subscriber');
+    }
 }

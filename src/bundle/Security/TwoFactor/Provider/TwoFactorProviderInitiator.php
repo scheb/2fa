@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Security\TwoFactor\Provider;
 
+use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenFactoryInterface;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\AuthenticationContextInterface;
@@ -23,6 +25,7 @@ class TwoFactorProviderInitiator
         private readonly TwoFactorProviderRegistry $providerRegistry,
         private readonly TwoFactorTokenFactoryInterface $twoFactorTokenFactory,
         private readonly TwoFactorProviderDeciderInterface $twoFactorProviderDecider,
+        private readonly ClockInterface|null $clock = null,
     ) {
     }
 
@@ -58,6 +61,10 @@ class TwoFactorProviderInitiator
 
         $authenticatedToken = $context->getToken();
         $twoFactorToken = $this->twoFactorTokenFactory->create($authenticatedToken, $context->getFirewallName(), $activeTwoFactorProviders);
+        $twoFactorToken->setAttribute(
+            TwoFactorTokenInterface::ATTRIBUTE_NAME_INITIATED_AT,
+            ($this->clock?->now() ?? new DateTimeImmutable())->getTimestamp(),
+        );
 
         array_walk($statelessProviders, static fn (string $providerName) => $twoFactorToken->setTwoFactorProviderPrepared($providerName));
 

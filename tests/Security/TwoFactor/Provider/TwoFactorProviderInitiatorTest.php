@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Scheb\TwoFactorBundle\Tests\Security\TwoFactor\Provider;
 
+use DateTimeImmutable;
+use Lcobucci\Clock\FrozenClock;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenFactory;
@@ -17,6 +19,8 @@ use Scheb\TwoFactorBundle\Tests\Security\TwoFactor\Condition\AbstractAuthenticat
 
 class TwoFactorProviderInitiatorTest extends AbstractAuthenticationContextTestCase
 {
+    private const int NOW = 1234567890;
+
     private MockObject&TwoFactorTokenFactoryInterface $twoFactorTokenFactory;
     private MockObject&TwoFactorProviderWithNeedsPreparationInterface $statefulProvider;
     private MockObject&TwoFactorProviderWithNeedsPreparationInterface $statelessProvider;
@@ -65,7 +69,8 @@ class TwoFactorProviderInitiatorTest extends AbstractAuthenticationContextTestCa
 
         $this->providerDecider = $this->createMock(TwoFactorProviderDeciderInterface::class);
 
-        $this->initiator = new TwoFactorProviderInitiator($providerRegistry, $this->twoFactorTokenFactory, $this->providerDecider);
+        $clock = new FrozenClock(new DateTimeImmutable('@'.self::NOW));
+        $this->initiator = new TwoFactorProviderInitiator($providerRegistry, $this->twoFactorTokenFactory, $this->providerDecider, $clock);
     }
 
     private function createTwoFactorToken(): MockObject&TwoFactorTokenInterface
@@ -203,6 +208,23 @@ class TwoFactorProviderInitiatorTest extends AbstractAuthenticationContextTestCa
             ->expects($this->once())
             ->method('setTwoFactorProviderPrepared')
             ->with('statelessProvider');
+
+        $this->initiator->beginTwoFactorAuthentication($context);
+    }
+
+    #[Test]
+    public function beginAuthentication_setsInitiatedAtTimestampFromClock(): void
+    {
+        $originalToken = $this->createToken();
+        $context = $this->createAuthenticationContext(null, $originalToken);
+        $this->stubProvidersReturn(true, false, false);
+
+        $twoFactorToken = $this->createTwoFactorToken();
+        $this->stubTwoFactorTokenFactoryReturns($twoFactorToken);
+        $twoFactorToken
+            ->expects($this->once())
+            ->method('setAttribute')
+            ->with(TwoFactorTokenInterface::ATTRIBUTE_NAME_INITIATED_AT, self::NOW);
 
         $this->initiator->beginTwoFactorAuthentication($context);
     }

@@ -117,6 +117,15 @@ Event class: ``\Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenti
 
 Is dispatched when any ``\Scheb\TwoFactorBundle\Security\TwoFactor\Condition\TwoFactorConditionInterface`` prevent the two factor process to start by returning false.
 
+``scheb_two_factor.authentication.expired``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Constant: ``Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents::EXPIRED``
+
+Event class: ``\Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent``
+
+Is dispatched when the two-factor authentication process has exceeded the configured ``time_limit``. When listeners receive this event, the security token has already been cleared from ``TokenStorage`` and the session ID has been rotated (preserving session attributes and other firewalls' tokens).
+
 
 Backup Code Events
 ------------------

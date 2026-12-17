@@ -15,6 +15,7 @@ use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFa
 use Scheb\TwoFactorBundle\Security\Http\Authenticator\TwoFactorAuthenticator;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
+use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorExpirationHandler;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Scheb\TwoFactorBundle\Tests\EventDispatcherTestHelper;
 use Scheb\TwoFactorBundle\Tests\TestCase;
@@ -51,6 +52,7 @@ class TwoFactorAuthenticatorTest extends TestCase
     private MockObject&AuthenticationSuccessHandlerInterface $successHandler;
     private MockObject&AuthenticationFailureHandlerInterface $failureHandler;
     private MockObject&AuthenticationRequiredHandlerInterface $authenticationRequiredHandler;
+    private MockObject&TwoFactorExpirationHandler $expirationHandler;
     private MockObject&Request $request;
     private TwoFactorAuthenticator $authenticator;
 
@@ -62,6 +64,7 @@ class TwoFactorAuthenticatorTest extends TestCase
         $this->failureHandler = $this->createMock(AuthenticationFailureHandlerInterface::class);
         $this->authenticationRequiredHandler = $this->createMock(AuthenticationRequiredHandlerInterface::class);
         $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $this->expirationHandler = $this->createMock(TwoFactorExpirationHandler::class);
         $this->request = $this->createMock(Request::class);
 
         $this->twoFactorFirewallConfig
@@ -93,6 +96,7 @@ class TwoFactorAuthenticatorTest extends TestCase
             $this->failureHandler,
             $this->authenticationRequiredHandler,
             $this->eventDispatcher,
+            $this->expirationHandler,
             $this->createMock(LoggerInterface::class),
             self::THROTTLING_SECRET,
         );
@@ -241,6 +245,69 @@ class TwoFactorAuthenticatorTest extends TestCase
         $this->expectException(AccessDeniedException::class);
 
         $this->authenticator->authenticate($this->request);
+    }
+
+    #[Test]
+    public function authenticate_twoFactorExpired_throwAccessDeniedException(): void
+    {
+        $token = $this->stubTokenStorageHasTwoFactorToken();
+
+        $expirationHandler = $this->createMock(TwoFactorExpirationHandler::class);
+        $expirationHandler
+            ->expects($this->once())
+            ->method('terminateIfExpired')
+            ->with($this->request, $token)
+            ->willReturn(true);
+
+        $authenticator = new TwoFactorAuthenticator(
+            $this->twoFactorFirewallConfig,
+            $this->tokenStorage,
+            $this->successHandler,
+            $this->failureHandler,
+            $this->authenticationRequiredHandler,
+            $this->eventDispatcher,
+            $expirationHandler,
+            $this->createMock(LoggerInterface::class),
+            self::THROTTLING_SECRET,
+        );
+
+        $this->expectNotDispatchEvent();
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Two-factor authentication time limit exceeded.');
+
+        $authenticator->authenticate($this->request);
+    }
+
+    #[Test]
+    public function authenticate_twoFactorNotExpired_continuesNormally(): void
+    {
+        $token = $this->stubTokenStorageHasTwoFactorToken();
+
+        $expirationHandler = $this->createMock(TwoFactorExpirationHandler::class);
+        $expirationHandler
+            ->expects($this->once())
+            ->method('terminateIfExpired')
+            ->with($this->request, $token)
+            ->willReturn(false);
+
+        $authenticator = new TwoFactorAuthenticator(
+            $this->twoFactorFirewallConfig,
+            $this->tokenStorage,
+            $this->successHandler,
+            $this->failureHandler,
+            $this->authenticationRequiredHandler,
+            $this->eventDispatcher,
+            $expirationHandler,
+            $this->createMock(LoggerInterface::class),
+            self::THROTTLING_SECRET,
+        );
+
+        $this->expectDispatchOneEvent(
+            $this->isInstanceOf(TwoFactorAuthenticationEvent::class),
+            TwoFactorAuthenticationEvents::ATTEMPT,
+        );
+
+        $authenticator->authenticate($this->request);
     }
 
     #[Test]
