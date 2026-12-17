@@ -63,15 +63,31 @@ class TwoFactorFormListenerTest extends TestCase
             ->willReturn($isAuthFormRequest);
     }
 
-    private function createRequestEvent(): RequestEvent
+    private function createRequestEvent(bool $isMainRequest = true): RequestEvent
     {
         $event = $this->createMock(RequestEvent::class);
+        $event
+            ->expects($this->any())
+            ->method('isMainRequest')
+            ->willReturn($isMainRequest);
         $event
             ->expects($this->any())
             ->method('getRequest')
             ->willReturn($this->request);
 
         return $event;
+    }
+
+    #[Test]
+    public function onKernelRequest_isNotMainRequest_doNothing(): void
+    {
+        $this->stubHasSession(true);
+        $this->stubToken(TwoFactorTokenInterface::class);
+        $this->stubIsAuthFormPath(true);
+
+        $this->expectNotDispatchEvent();
+
+        $this->listener->onKernelRequest($this->createRequestEvent(false));
     }
 
     #[Test]
