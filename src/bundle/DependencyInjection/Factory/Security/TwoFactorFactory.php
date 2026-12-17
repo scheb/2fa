@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use function assert;
+use function is_int;
 
 /**
  * @final
@@ -35,6 +36,7 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
     public const DEFAULT_CSRF_PARAMETER = '_csrf_token';
     public const DEFAULT_CSRF_TOKEN_ID = 'two_factor';
     public const DEFAULT_CSRF_TOKEN_MANAGER = 'scheb_two_factor.csrf_token_manager';
+    public const DEFAULT_TIME_LIMIT = 300;
 
     public const AUTHENTICATOR_ID_PREFIX = 'security.authenticator.two_factor.';
     public const AUTHENTICATION_TOKEN_CREATED_LISTENER_ID_PREFIX = 'security.authentication.token_created_listener.two_factor.';
@@ -46,6 +48,7 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
     public const KERNEL_EXCEPTION_LISTENER_ID_PREFIX = 'security.authentication.kernel_exception_listener.two_factor.';
     public const KERNEL_ACCESS_LISTENER_ID_PREFIX = 'security.authentication.access_listener.two_factor.';
     public const FORM_LISTENER_ID_PREFIX = 'security.authentication.form_listener.two_factor.';
+    public const EXPIRATION_LISTENER_ID_PREFIX = 'security.authentication.expiration_listener.two_factor.';
 
     public const AUTHENTICATOR_DEFINITION_ID = 'scheb_two_factor.security.authenticator';
     public const AUTHENTICATION_TOKEN_CREATED_LISTENER_DEFINITION_ID = 'scheb_two_factor.security.listener.token_created';
@@ -57,6 +60,7 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
     public const KERNEL_EXCEPTION_LISTENER_DEFINITION_ID = 'scheb_two_factor.security.kernel_exception_listener';
     public const KERNEL_ACCESS_LISTENER_DEFINITION_ID = 'scheb_two_factor.security.access_listener';
     public const FORM_LISTENER_DEFINITION_ID = 'scheb_two_factor.security.form_listener';
+    public const EXPIRATION_LISTENER_DEFINITION_ID = 'scheb_two_factor.security.expiration_listener';
 
     public function __construct(private readonly TwoFactorServicesFactory $twoFactorServicesFactory)
     {
@@ -91,6 +95,13 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
                 ->scalarNode('csrf_token_id')->defaultValue(self::DEFAULT_CSRF_TOKEN_ID)->end()
                 ->scalarNode('csrf_header')->defaultNull()->end()
                 ->scalarNode('csrf_token_manager')->defaultValue(self::DEFAULT_CSRF_TOKEN_MANAGER)->end()
+                ->scalarNode('time_limit')
+                    ->defaultValue(self::DEFAULT_TIME_LIMIT)
+                    ->validate()
+                        ->ifTrue(static fn (mixed $value): bool => null !== $value && (!is_int($value) || $value < 0))
+                        ->thenInvalid('Invalid time_limit %s, must be a non-negative integer or null')
+                    ->end()
+                ->end()
                 // Fake node for SecurityExtension, which requires a provider to be set when multiple user providers are registered
                 ->scalarNode('provider')->defaultNull()->end()
             ->end();
@@ -108,6 +119,7 @@ class TwoFactorFactory implements FirewallListenerFactoryInterface, Authenticato
         $this->twoFactorServicesFactory->createKernelExceptionListener($container, $firewallName, $authRequiredHandlerId);
         $this->twoFactorServicesFactory->createAccessListener($container, $firewallName, $twoFactorFirewallConfigId);
         $this->twoFactorServicesFactory->createFormListener($container, $firewallName, $twoFactorFirewallConfigId);
+        $this->twoFactorServicesFactory->createExpirationListener($container, $firewallName, $twoFactorFirewallConfigId);
         $this->twoFactorServicesFactory->createProviderPreparationListener($container, $firewallName, $config);
         $this->createAuthenticationTokenCreatedListener($container, $firewallName);
 

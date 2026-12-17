@@ -60,6 +60,7 @@ return static function (ContainerConfigurator $container): void {
                 service('scheb_two_factor.provider_registry'),
                 service('scheb_two_factor.token_factory'),
                 service('scheb_two_factor.provider_decider'),
+                service('clock')->nullOnInvalid(),
             ])
 
         ->set('scheb_two_factor.firewall_context', TwoFactorFirewallContext::class)

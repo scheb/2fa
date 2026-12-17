@@ -6,6 +6,7 @@ namespace Scheb\TwoFactorBundle\Security\Http\Firewall;
 
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Scheb\TwoFactorBundle\Security\Authorization\TwoFactorAccessDecider;
+use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorExpirationHandler;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -25,6 +26,7 @@ class TwoFactorAccessListener extends AbstractListener implements FirewallListen
         private readonly TwoFactorFirewallConfig $twoFactorFirewallConfig,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly TwoFactorAccessDecider $twoFactorAccessDecider,
+        private readonly TwoFactorExpirationHandler $expirationHandler,
     ) {
     }
 
@@ -52,6 +54,13 @@ class TwoFactorAccessListener extends AbstractListener implements FirewallListen
         if (!$token instanceof TwoFactorTokenInterface) {
             // No need to check for firewall name here, the listener is bound to the firewall context
             return;
+        }
+
+        if ($this->expirationHandler->terminateIfExpired($request, $token)) {
+            $exception = new AccessDeniedException('Two-factor authentication time limit exceeded.');
+            $exception->setSubject($request);
+
+            throw $exception;
         }
 
         if (!$this->twoFactorAccessDecider->isAccessible($request, $token)) {

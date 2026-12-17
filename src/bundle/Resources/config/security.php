@@ -20,8 +20,10 @@ use Scheb\TwoFactorBundle\Security\Http\Utils\RequestDataReader;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Csrf\NullCsrfTokenManager;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\AuthenticationSuccessEventSuppressor;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\AuthenticationTokenListener;
+use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorExpirationListener;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorFormListener;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderPreparationListener;
+use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorExpirationHandler;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Parameter;
@@ -40,9 +42,20 @@ return static function (ContainerConfigurator $container): void {
                 abstract_arg('Authentication failure handler'),
                 abstract_arg('Authentication required handler'),
                 service('event_dispatcher'),
+                service('scheb_two_factor.security.expiration_handler'),
                 service('logger')->nullOnInvalid(),
                 // Same zero-config secret Symfony's DefaultLoginRateLimiter uses; Parameter() since it only exists at runtime
                 new Parameter('container.build_hash'),
+            ])
+
+        ->set('scheb_two_factor.security.expiration_handler', TwoFactorExpirationHandler::class)
+            ->tag('monolog.logger', ['channel' => 'security'])
+            ->args([
+                service('scheb_two_factor.firewall_context'),
+                service('security.token_storage'),
+                service('event_dispatcher'),
+                service('clock')->nullOnInvalid(),
+                service('logger')->nullOnInvalid(),
             ])
 
         ->set('scheb_two_factor.security.authentication.trust_resolver', AuthenticationTrustResolver::class)
@@ -113,6 +126,13 @@ return static function (ContainerConfigurator $container): void {
                 service('event_dispatcher'),
             ])
 
+        ->set('scheb_two_factor.security.expiration_listener', TwoFactorExpirationListener::class)
+            ->args([
+                abstract_arg('Two-factor firewall config'),
+                service('security.token_storage'),
+                service('scheb_two_factor.security.expiration_handler'),
+            ])
+
         ->set('scheb_two_factor.security.authentication_success_event_suppressor', AuthenticationSuccessEventSuppressor::class)
             ->tag('kernel.event_subscriber')
 
@@ -129,6 +149,7 @@ return static function (ContainerConfigurator $container): void {
                 abstract_arg('Two-factor firewall config'),
                 service('security.token_storage'),
                 service('scheb_two_factor.security.access.access_decider'),
+                service('scheb_two_factor.security.expiration_handler'),
             ])
 
         ->set('scheb_two_factor.security.authentication.success_handler', DefaultAuthenticationSuccessHandler::class)

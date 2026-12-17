@@ -8,6 +8,7 @@ use Scheb\TwoFactorBundle\DependencyInjection\Factory\Security\TwoFactorFactory;
 use Scheb\TwoFactorBundle\Security\Http\Utils\RequestDataReader;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\HttpUtils;
+use function array_key_exists;
 use function filter_var;
 use const FILTER_NULL_ON_FAILURE;
 use const FILTER_VALIDATE_BOOL;
@@ -96,6 +97,15 @@ class TwoFactorFirewallConfig
     public function getDefaultTargetPath(): string
     {
         return $this->options['default_target_path'] ?? TwoFactorFactory::DEFAULT_TARGET_PATH;
+    }
+
+    public function getTimeLimit(): int|null
+    {
+        $timeLimit = array_key_exists('time_limit', $this->options)
+            ? $this->options['time_limit']
+            : TwoFactorFactory::DEFAULT_TIME_LIMIT;
+
+        return null !== $timeLimit && $timeLimit > 0 ? $timeLimit : null;
     }
 
     public function isCheckPathRequest(Request $request): bool

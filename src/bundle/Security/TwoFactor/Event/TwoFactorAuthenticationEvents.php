@@ -61,4 +61,9 @@ class TwoFactorAuthenticationEvents
      * When the two-factor code has been used already.
      */
     public const CODE_REUSED = 'scheb_two_factor.authentication.code_reused';
+
+    /**
+     * When the two-factor authentication process has expired because the configured time limit was exceeded.
+     */
+    public const EXPIRED = 'scheb_two_factor.authentication.expired';
 }

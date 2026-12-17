@@ -12,6 +12,7 @@ use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Badge\TrustedDevi
 use Scheb\TwoFactorBundle\Security\Http\Authenticator\Passport\Credentials\TwoFactorCodeCredentials;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
+use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorExpirationHandler;
 use Scheb\TwoFactorBundle\Security\TwoFactor\TwoFactorFirewallConfig;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,6 +55,7 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
         private readonly AuthenticationFailureHandlerInterface $failureHandler,
         private readonly AuthenticationRequiredHandlerInterface $authenticationRequiredHandler,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly TwoFactorExpirationHandler $expirationHandler,
         LoggerInterface|null $logger = null,
         private readonly string $throttlingSecret = '',
     ) {
@@ -85,6 +87,13 @@ class TwoFactorAuthenticator implements AuthenticatorInterface, InteractiveAuthe
             // Firewalls sharing a security context see each other's token. The two-factor process must be completed on
             // the firewall it was started on, otherwise the wrong firewall's configuration and listeners would apply.
             throw new AccessDeniedException('User is in a two-factor authentication process of a different firewall.');
+        }
+
+        if ($this->expirationHandler->terminateIfExpired($request, $currentToken)) {
+            $exception = new AccessDeniedException('Two-factor authentication time limit exceeded.');
+            $exception->setSubject($request);
+
+            throw $exception;
         }
 
         $this->dispatchTwoFactorAuthenticationEvent(TwoFactorAuthenticationEvents::ATTEMPT, $request, $currentToken);
