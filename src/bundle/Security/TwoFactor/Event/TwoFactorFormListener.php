@@ -26,6 +26,10 @@ class TwoFactorFormListener implements EventSubscriberInterface
 
     public function onKernelRequest(RequestEvent $requestEvent): void
     {
+        if (!$requestEvent->isMainRequest()) {
+            return;
+        }
+
         $request = $requestEvent->getRequest();
         if (!$request->hasSession()) {
             return;
