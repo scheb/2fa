@@ -10,8 +10,8 @@ on:
 
 jobs:
     build:
-        # Run only only the default branch and when the CI build was successful
-        if: ${{ github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' }}
+        # Run only on the default branch and when the CI build was successful
+        if: ${{ github.repository == 'scheb/2fa' && github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' }}
         runs-on: ubuntu-latest
         steps:
             -   name: Checkout
